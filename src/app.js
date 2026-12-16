@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { initLayouts } from './layout_tour.js';
 
 var D = window.BAO;
 var SX = 0.0477, SZ = 0.0413;
@@ -362,6 +363,30 @@ var atlasImg = new Image(); var atlasTex = new THREE.Texture(atlasImg); atlasTex
 atlasImg.onload = function () { atlasTex.needsUpdate = true; }; atlasImg.src = D.atlas;
 var scrMesh = scr.mesh(new THREE.MeshBasicMaterial({ map: atlasTex, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(scrMesh);
 
+// floating booth labels (number + name) above each booth, toggled by the 🏷️ button; replaces the table-front labels while on
+var flo = new QB();
+TABLES.forEach(function (t, i) {
+  var u0 = (i % LCOLS) * LCW / 2048, u1 = u0 + LCW / 2048, v1 = 1 - Math.floor(i / LCOLS) * LCH / 2048, v0 = v1 - LCH / 2048;
+  flo.add(corners(t, -0.46, 0.46, 2.22, 2.51, 0.01, 0.01), [u0, v0, u1, v1], i);
+  flo.add(corners(t, 0.46, -0.46, 2.22, 2.51, -0.01, -0.01), [u0, v0, u1, v1], i);
+});
+var floMesh = flo.mesh(new THREE.MeshBasicMaterial({ map: labelTex })); scene.add(floMesh);
+var labelsOn = true; try { labelsOn = localStorage.getItem('bao7.labels') !== '0'; } catch (e) {}
+function setLabels(v) {
+  labelsOn = v; floMesh.visible = v; labMesh.visible = !v;
+  try { localStorage.setItem('bao7.labels', v ? '1' : '0'); } catch (e) {}
+  var b = document.getElementById('lblBtn'); if (b) { b.classList.toggle('on', v); b.setAttribute('aria-pressed', v ? 'true' : 'false'); }
+}
+// hide the original table / chair / poles / scroll / labels of one booth (used when a published layout replaces it)
+var ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+function collapseQuads(m, i) { var own = m.userData.owner, pos = m.geometry.attributes.position; for (var k = 0; k < own.length; k++) if (own[k] === i) for (var v = 0; v < 6; v++) pos.setXYZ(k * 6 + v, 0, -50, 0); pos.needsUpdate = true; }
+function hideTable(i) {
+  tableMesh.setMatrixAt(i, ZERO); chairMesh.setMatrixAt(i, ZERO);
+  poleMesh.setMatrixAt(i * 2, ZERO); poleMesh.setMatrixAt(i * 2 + 1, ZERO); rodMesh.setMatrixAt(i * 2, ZERO); rodMesh.setMatrixAt(i * 2 + 1, ZERO);
+  [tableMesh, chairMesh, poleMesh, rodMesh].forEach(function (m) { m.instanceMatrix.needsUpdate = true; });
+  [labMesh, scrMesh, clothMesh].forEach(function (m) { collapseQuads(m, i); });
+}
+
 // row letter signs (red square, white letter) – on walls where plausible, hanging over the other rows
 var signTex = {};
 function letterTex(L) { if (!signTex[L]) signTex[L] = textTex([L], { w: 128, h: 128, bg: '#d4252a', fg: '#ffffff', fs: 96, rad: 6 }); return signTex[L]; }
@@ -529,10 +554,10 @@ var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function pick(px, py) {
   var r = canvas.getBoundingClientRect(); ndc.set((px - r.left) / r.width * 2 - 1, -(py - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
   if (setPosMode) { var hf = ray.intersectObject(floor)[0]; if (hf) { setPlayer(hf.point.x, hf.point.z); toggleSetPos(false); toast('已設定你的位置'); } return; }
-  var hits = ray.intersectObjects([tableMesh, labMesh, scrMesh, clothMesh], false);
+  var hits = ray.intersectObjects([tableMesh, labMesh, scrMesh, clothMesh].concat(labelsOn ? [floMesh] : [], LT ? LT.pickables : []), false);
   if (!hits.length) return;
   var h = hits[0], ti;
-  if (h.object === tableMesh) ti = h.instanceId; else ti = h.object.userData.owner[Math.floor(h.faceIndex / 2)];
+  if (h.object === tableMesh) ti = h.instanceId; else if (h.object.userData.ti !== undefined) ti = h.object.userData.ti; else ti = h.object.userData.owner[Math.floor(h.faceIndex / 2)];
   if (ti !== undefined) selectTable(TABLES[ti], true);
 }
 
@@ -741,6 +766,7 @@ function loop() {
   var showCeil = camera.position.y < WALL_H + 0.3; window.__CEIL.forEach(function (m) { m.visible = showCeil; });
   if (marker.visible) { marker.position.y = 2.7 + Math.sin(tt * 3) * 0.2; marker.rotation.y += dt * 2; }
   arrowTex.offset.y = (arrowTex.offset.y - dt * 0.8 + 1) % 1; planTex.offset.y = (planTex.offset.y - dt * 0.6 + 1) % 1;
+  if (LT) LT.tick();
   renderer.render(scene, camera); drawMM();
   requestAnimationFrame(loop);
 }
@@ -955,6 +981,12 @@ document.getElementById('favBtn').onclick = function () { BAOUI.favPanel(); };
 // redraw plan when the start position changes
 var _setPlayer0 = setPlayer;
 setPlayer = function (x, z, yaw) { _setPlayer0(x, z, yaw); if (plan) { planCur = -1; drawPlan(); } };
+
+// ---------- published booth layouts + label toggle ----------
+var LT = null;
+setLabels(labelsOn);
+document.getElementById('lblBtn').onclick = function () { setLabels(!labelsOn); toast(labelsOn ? '已顯示攤位名稱與編號' : '已隱藏攤位名稱與編號'); };
+try { LT = initLayouts({ scene: scene, TABLES: TABLES, TBYID: TBYID, hideTable: hideTable, focus: function () { return mode === 'walk' ? { x: player.x, z: player.z } : { x: orbit.target.x, z: orbit.target.z }; } }); } catch (e) { console.warn('layouts disabled', e); }
 
 // ---------- start ----------
 (function () {

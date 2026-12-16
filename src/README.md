@@ -10,6 +10,9 @@
 - `prep.py`：從 `rows_meta.json`、`thumbs.json` 和 `th/` 裡的縮圖產生 `data.js`。
 - `build.py`：把 `shell.html`、`data.js`、`app.bundle.js` 合成單一 HTML。
 - `package.json`：相依套件，Three.js 0.160。
+- `layout_tour.js`：讀取攤主在攤位資料庫「已公開」的攤位擺設，換掉該攤位原本的桌子與掛軸縮圖；含年齡確認與示範模式（網址加 `?layoutDemo=1`）。
+- `layout_builder.js`：攤位擺設建模程式，由 `mk_layout_builder.py` 從攤位資料庫的 `layout.html` 擷取產生。
+- `layout_map.json`：攤位號 → 攤主ID 的對應（攤位資料庫場次 BA7）。
 
 ## 重新打包
 
