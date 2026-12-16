@@ -27,3 +27,7 @@ python3 build.py
 `build.py` 會寫出 `蔚藍檔案Only7_3D導覽.html`。要更新公開頁面時，把它複製成上一層的 `index.html`。
 
 若要重做攤位資料，先執行 `python3 prep.py`，再做上面的打包。
+
+## 攤位擺設串接
+
+工程師要了解攤位擺設如何接到 3D 導覽，請看 [../docs/攤位擺設串接說明.md](../docs/攤位擺設串接說明.md)。

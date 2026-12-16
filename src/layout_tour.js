@@ -61,14 +61,32 @@ export function initLayouts(ctx) {
     var use = ok ? tables : [t0], x = 0, z = 0; use.forEach(function (t) { x += t.x; z += t.z; });
     return { x: x / use.length, z: z / use.length, yaw: t0.yaw, tables: use };
   }
+  // 攤數：優先用場地資料裡該社團的攤位清單 codes（來自攤位整理表單），沒有才數這個攤主的攤位數；桌子一律 90×攤數 × 60 cm
+  function boothCount(tables) {
+    var D = window.BAO, n = 0;
+    tables.forEach(function (t) { var c = D && D.circles && t.ci >= 0 ? D.circles[t.ci] : null; if (c && c.codes && c.codes.length > n) n = c.codes.length; });
+    return Math.max(1, n || tables.length);
+  }
+  function fitTable(st, n) {
+    var tb = st.table || (st.table = { preset: 'half', w: 90, d: 60, color: '#3d5a80' });
+    var W = 90 * n, Dd = 60, ow = +tb.w || 90, od = +tb.d || 60;
+    if (Math.abs(ow - W) < 0.01 && Math.abs(od - Dd) < 0.01) return;
+    var dx = (W - ow) / 2, dy = (Dd - od) / 2; // 物品座標以桌面範圍為基準，桌子改尺寸時讓物品相對桌子中心不動
+    (st.items || []).forEach(function (it) { if (typeof it.x === 'number') it.x += dx; if (typeof it.y === 'number') it.y += dy; });
+    if (tb.clothW == null || Math.abs(tb.clothW - ow) < 0.01) tb.clothW = W;
+    if (tb.clothD == null || Math.abs(tb.clothD - od) < 0.01) tb.clothD = Dd;
+    tb.w = W; tb.d = Dd;
+  }
   function apply(owner, st, demo) {
     var tables = byOwner[owner]; if (!tables || !st) return;
     if (applied[owner]) { ctx.scene.remove(applied[owner].group); }
     var r18 = hasR18(st);
     if (r18 && age === null) { if (waitAge.indexOf(owner) < 0) waitAge.push(owner); askAge(); }
-    var res; try { res = build(resolveDrive(JSON.parse(JSON.stringify(st))), { r18: age === 'y' }); } catch (e) { console.warn('layout build failed', owner, e); return; }
+    var c = center(tables), data = resolveDrive(JSON.parse(JSON.stringify(st)));
+    fitTable(data, boothCount(c.tables));
+    var res; try { res = build(data, { r18: age === 'y' }); } catch (e) { console.warn('layout build failed', owner, e); return; }
     if (!res) return;
-    var c = center(tables), g = res.group;
+    var g = res.group;
     g.scale.setScalar(0.01); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw;
     ctx.scene.add(g);
     c.tables.forEach(function (t) {
