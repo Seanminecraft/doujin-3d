@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>蔚藍檔案 Only 7｜3D 會場導覽（台北客家文化中心 5F）｜試行版</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;background:#e9eef2;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#top{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+#title{background:#1c3f8c;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;line-height:1.2}
+#title small{display:block;font-weight:400;opacity:.85;font-size:11px}
+#sbox{position:relative;flex:1 1 220px;max-width:380px}
+#q{width:100%;font-size:16px;padding:9px 12px;border-radius:10px;border:2px solid #1c3f8c;outline:none;background:#fff}
+#res,#places{display:none;position:absolute;top:44px;left:0;right:0;max-height:50vh;overflow:auto;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9}
+#res.show,#places.show{display:block}
+#res div,#places div{padding:10px 12px;border-bottom:1px solid #eee;cursor:pointer;font-size:15px}
+#res div:hover,#places div:hover{background:#f0f5ff}#res b{color:#1c3f8c}#res small{color:#888}
+#places{left:auto;right:0;width:200px;top:44px}
+.btn{font-size:14px;padding:9px 11px;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
+.btn.on{background:#ffd23f}
+#btns{display:flex;gap:6px;flex-wrap:wrap;position:relative}
+#mm{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(30vw,230px);aspect-ratio:36/42;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:4;cursor:crosshair;background:#fff}
+#mmcap{position:fixed;right:8px;z-index:4;font-size:11px;color:#333;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;bottom:calc(14px + env(safe-area-inset-bottom) + min(30vw,230px)*42/36)}
+#joy{display:none;position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:rgba(28,63,140,.18);border:2px solid rgba(28,63,140,.5);z-index:4;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(28,63,140,.75);transform:translate(-50%,-50%)}
+body[data-mode=walk] #joy{display:block}
+#info{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(400px,calc(100vw - 16px));max-height:62vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:12px 14px;z-index:7;transform:translateY(120%);transition:transform .25s;-webkit-user-select:text;user-select:text}
+#info.show{transform:none}
+#info .x{position:absolute;right:8px;top:8px;border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+#info .thumb{width:100%;border-radius:8px;display:block;margin:0 0 8px}
+#info .bid{display:inline-block;background:#1c3f8c;color:#fff;border-radius:6px;padding:2px 8px;font-weight:700}
+#info .nm{font-size:19px;font-weight:700;margin:6px 0 2px;padding-right:30px}
+#info .pn{color:#555;font-size:14px}
+#info .tags span{display:inline-block;background:#fde3ee;color:#a2305f;border-radius:12px;padding:2px 8px;margin:4px 4px 0 0;font-size:12px}
+#info .btns{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+#info .btns button{flex:1;padding:9px 6px;font-size:14px;border:0;border-radius:9px;background:#ff6a00;color:#fff;cursor:pointer;font-weight:700}
+#info .btns button:nth-child(2){background:#2f7cf6}#info .btns button:nth-child(3){background:#888}
+#info .sale{white-space:pre-wrap;font-size:13px;line-height:1.5;background:#f7f7f7;border-radius:8px;padding:8px}
+#info .links a{display:inline-block;margin:6px 6px 0 0;font-size:13px;color:#1c3f8c}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}
+#toast.show{opacity:1}
+#help{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);background:#fff;border-radius:14px;padding:16px 18px;z-index:11;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px;line-height:1.6}
+#help.show{display:block}#help h3{margin:0 0 6px}
+#src{position:fixed;left:8px;top:auto;bottom:2px;font-size:10px;color:#666;z-index:3;pointer-events:none}
+body[data-mode=walk] #src{display:none}
+@media (max-width:600px){#info{max-height:50vh}#info .thumb{max-height:24vh;object-fit:contain;background:#f3f3f3}#info .nm{font-size:17px}#title small{display:none}#title{font-size:12px}.btn{font-size:13px;padding:8px 9px}#mm{width:34vw}#mmcap{bottom:calc(14px + 34vw*42/36)}}
+
+#fav{display:none;position:fixed;right:8px;top:calc(60px + env(safe-area-inset-top));width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 80px - min(30vw,230px)*1.2);background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:8;flex-direction:column;overflow:hidden}
+#fav.show{display:flex}
+#fav .fhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #eee;font-weight:700;font-size:16px}
+#fav .fhead .x{margin-left:auto;border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+#fav .ftools{display:flex;gap:6px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #eee}
+#fav .ftools button{flex:1;min-width:90px;padding:8px 6px;font-size:13px;border:0;border-radius:9px;background:#7b2ff7;color:#fff;font-weight:700;cursor:pointer}
+#fav .ftools button.sec{background:#eee;color:#333}
+#favSum{font-size:12px;color:#555;padding:6px 12px 0}
+#favList{overflow:auto;padding:4px 8px 10px;-webkit-overflow-scrolling:touch}
+.fitem{display:flex;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid #f0f0f0;background:#fff}
+.fitem.dragging{opacity:.5;background:#f3ecff}
+.fitem.dropbefore{box-shadow:inset 0 3px 0 #7b2ff7}.fitem.dropafter{box-shadow:inset 0 -3px 0 #7b2ff7}
+.fdrag{font-size:22px;color:#999;padding:6px 4px;cursor:grab;touch-action:none;user-select:none}
+.fnum{min-width:24px;height:24px;border-radius:50%;background:#7b2ff7;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.fitem img,.fnoimg{width:64px;height:44px;object-fit:cover;border-radius:5px;background:#eee;flex:none}
+.ftxt{flex:1;min-width:0;cursor:pointer;font-size:13px;line-height:1.3}
+.ftxt b{display:inline-block;background:#1c3f8c;color:#fff;border-radius:5px;padding:0 6px;font-size:12px}
+.ftxt span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftxt small{color:#7b2ff7}
+.fact{display:flex;flex-direction:row;gap:3px;flex:none}
+.fact button{width:32px;height:36px;font-size:14px;border:0;border-radius:6px;background:#eee;cursor:pointer;font-size:12px}
+.fact button:disabled{opacity:.3}
+.fempty{padding:18px 10px;color:#777;font-size:14px;text-align:center;line-height:1.6}
+#res .rrow{display:flex;align-items:center;gap:6px}
+.rstar{margin-left:auto;border:0;background:transparent;font-size:24px;line-height:1;color:#bbb;cursor:pointer;padding:2px 6px}
+.rstar.on{color:#f5b400}
+#info .btns button.favb{background:#f5b400;color:#222}
+#info .btns button.favb.on{background:#ffe08a}
+#planbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:6px 8px;z-index:6;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
+#planbar.show{display:flex}
+#planTxt{font-size:13px;max-width:46vw;white-space:normal;line-height:1.3;text-align:center}
+#planbar button{border:0;border-radius:8px;padding:7px 9px;font-size:13px;background:#7b2ff7;color:#fff;cursor:pointer;white-space:nowrap}
+#planbar button.sec{background:#eee;color:#333}
+@media (max-width:600px){#fav{top:calc(104px + env(safe-area-inset-top));max-height:58vh}body[data-mode=walk] #planbar{bottom:calc(156px + env(safe-area-inset-bottom))}#planTxt{max-width:40vw}}
+@media (max-width:600px){#planbar{flex-wrap:wrap;justify-content:center;width:calc(100vw - 16px)}#planTxt{order:-1;flex:1 0 100%;max-width:100%!important}}
+
+#info .lgrid{margin-top:10px;border:1px solid #cfcfcf;border-radius:4px;overflow:hidden}
+#info .lrow{display:flex;flex-wrap:wrap}
+#info .lrow+.lrow{border-top:1px solid #d9d9d9}
+#info .lbtn{flex:1 1 0;min-width:30%;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 6px;border:0;border-right:1px solid #e3e3e3;background:#fff;color:#3b5bd0;font-size:15px;font-weight:700;letter-spacing:.5px;cursor:pointer;white-space:nowrap}
+#info .lbtn:last-child{border-right:0}
+#info .lbtn.org{color:#d9822b;flex:0 0 auto;min-width:34%;justify-content:flex-start;padding-left:18px}
+#info .lbtn.on{background:#eef3ff;box-shadow:inset 0 -3px 0 #3b5bd0}
+#info .lbtn.org.on{background:#fff5ea;box-shadow:inset 0 -3px 0 #d9822b}
+#info .lic{display:inline-flex;width:22px;height:22px;color:#3b5bd0}
+#info .lbtn.org .lic{color:#d9822b}
+#info .lic svg{width:22px;height:22px}
+#info .embed{margin-top:10px;border:1px solid #ddd;border-radius:6px;overflow:hidden;background:#fafafa}
+#info .ehead{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:13px;background:#f1f1f1}
+#info .eopen{color:#1c3f8c;text-decoration:none;font-size:13px}
+#info .eframe{display:block;width:100%;height:420px;border:0;background:#fff}
+#info .efall{padding:14px;text-align:center;font-size:13px;color:#555}
+#info .efall img{max-width:100%;max-height:220px;object-fit:contain;display:block;margin:0 auto 8px}
+#info .efbtn{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:8px;background:#2f7cf6;color:#fff;text-decoration:none}
+@media (max-width:600px){#info .eframe{height:300px}#info .lbtn{font-size:13px;padding:9px 4px}}
+</style></head><body data-mode="orbit">
+<canvas id="c"></canvas>
+<div id="top">
+ <div id="title">蔚藍檔案 Only 7 會場導覽（試行版）<small>2027/01/09（六）台北客家文化中心 5F</small></div>
+ <div id="sbox"><input id="q" type="search" placeholder="🔍 搜尋攤位編號或社團名（例：B05、けいけい）" autocomplete="off"><div id="res"></div></div>
+ <div id="btns">
+  <button class="btn" id="modeBtn">🚶 步行模式</button>
+  <button class="btn" id="posBtn">📍 設定我的位置</button>
+  <button class="btn" id="favBtn">⭐ 收藏</button>
+  <button class="btn" id="placeBtn">🚻 設施</button>
+  <button class="btn" id="clearBtn">✖ 清除路線</button>
+  <button class="btn" id="helpBtn">❓</button>
+  <div id="places"></div>
+ </div>
+</div>
+<div id="mmcap">小地圖：點一下＝設定你的位置</div>
+<canvas id="mm"></canvas>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="fav">
+ <div class="fhead">⭐ 我的收藏 <span id="favCount" style="font-weight:400;font-size:13px;color:#666"></span><button class="x" onclick="BAOUI.favPanel(false)">✕</button></div>
+ <div class="ftools"><button onclick="BAOUI.favAuto()">↕ 自動排成較短路徑</button><button onclick="BAOUI.favPlan()" id="favPlanBtn">🗺️ 顯示逛場路線</button><button class="sec" onclick="BAOUI.favClear()">清除全部</button></div>
+ <div id="favSum"></div>
+ <div id="favList"></div>
+</div>
+<div id="planbar"><button class="sec" onclick="BAOUI.planPrev()">◀ 上一站</button><span id="planTxt"></span><button class="sec" onclick="BAOUI.planNext()">下一站 ▶</button><button onclick="BAOUI.planWalk()">🚶 走過去</button><button class="sec" onclick="BAOUI.planClose()">✕</button></div>
+<div id="info"></div>
+<div id="toast"></div>
+<div id="help" onclick="this.classList.remove('show')"><h3>怎麼用</h3>
+<b>俯瞰模式</b>：單指拖曳旋轉、雙指縮放／平移（電腦：左鍵旋轉、右鍵平移、滾輪縮放）。<br>
+<b>步行模式</b>：左下搖桿走路，在畫面上拖曳轉頭（電腦：W A S D 或方向鍵走路，滑鼠拖曳轉頭，按住 Shift 走快一點）。<br>
+<b>找攤位</b>：上方搜尋攤位編號或社團名，或直接點桌子。<br>
+<b>導航</b>：先用「📍設定我的位置」或點小地圖告訴我你在哪，再按「🧭帶我去」畫出路線，或按「🚶自動走過去」。<br>
+<b>分享</b>：網址會記住你的位置和選的攤位。<br><b>收藏</b>：在搜尋結果按 ☆，或在攤位資訊按「☆ 收藏」。<br><b>逛場動線</b>：按「⭐ 收藏」打開清單，用 ▲▼ 或按住 ≡ 拖曳調整順序，也可以按「自動排成較短路徑」；再按「顯示逛場路線」，地上會出現紫色路線和站號，用下方的「上一站／下一站」逐站導航。收藏會存在這台裝置的瀏覽器裡。<br><small>（點這個視窗關閉）</small></div>
+<div id="src"></div>
+<script>/*DATA*/</script>
+<script>/*APP*/</script>
+</body></html>
