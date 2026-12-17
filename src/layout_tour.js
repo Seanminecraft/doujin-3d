@@ -84,19 +84,47 @@ export function initLayouts(ctx) {
     if (r18 && age === null) { if (waitAge.indexOf(owner) < 0) waitAge.push(owner); askAge(); }
     var c = center(tables), data = resolveDrive(JSON.parse(JSON.stringify(st)));
     fitTable(data, boothCount(c.tables));
-    var res; try { res = build(data, { r18: age === 'y' }); } catch (e) { console.warn('layout build failed', owner, e); return; }
+    var res; try { res = build(data, { r18: age === 'y', onAsync: rebuildSoon }); } catch (e) { console.warn('layout build failed', owner, e); return; }
     if (!res) return;
     var g = res.group;
     g.scale.setScalar(0.01); g.position.set(c.x, 0, c.z); g.rotation.y = c.yaw;
     ctx.scene.add(g);
+    var pbs = [];
+    if (applied[owner] && applied[owner].pbs) applied[owner].pbs.forEach(function (o) { var k = pickables.indexOf(o); if (k >= 0) pickables.splice(k, 1); });
     c.tables.forEach(function (t) {
       ctx.hideTable(t.i);
       var pb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.6).translate(0, 0.4, 0), new THREE.MeshBasicMaterial());
-      pb.visible = false; pb.position.set(t.x, 0, t.z); pb.rotation.y = t.yaw; pb.userData.ti = t.i; pb.updateMatrixWorld(); pickables.push(pb);
+      pb.visible = false; pb.position.set(t.x, 0, t.z); pb.rotation.y = t.yaw; pb.userData.ti = t.i; pb.updateMatrixWorld(); pickables.push(pb); pbs.push(pb);
     });
-    applied[owner] = { group: g, st: st, demo: demo };
+    applied[owner] = { group: g, st: st, demo: demo, pbs: pbs };
   }
   function save() { lsSet(CACHE_KEY, JSON.stringify(cache)); }
+  // 圖片輪廓（依圖片外形）載入完成後，重建已套用的擺設（取代模擬頁的 rebuildItems）
+  var rebuildT = 0;
+  function rebuildSoon() { clearTimeout(rebuildT); rebuildT = setTimeout(function () { Object.keys(applied).forEach(function (o) { apply(o, applied[o].st, applied[o].demo); }); }, 300); }
+  // ---------- 點選擺設物品（聚焦用） ----------
+  function driveId(u) { var m = /^drive:([\w-]+)/.exec(u || '') || /lh3\.googleusercontent\.com\/d\/([\w-]+)/.exec(u || '') || /drive\.google\.com\/(?:thumbnail|uc|open)\?(?:[^#]*&)?id=([\w-]+)/.exec(u || ''); return m ? m[1] : null; }
+  function itemImage(it) {
+    if (!it.img) return '';
+    var src = it.img.src || '', id = it.img.srcDriveId || driveId(src);
+    if (id) return 'https://lh3.googleusercontent.com/d/' + id + '=w1000';
+    return /^(https?:|data:image\/)/.test(src) ? src : '';
+  }
+  function pickItem(ray, maxDist) {
+    var groups = []; Object.keys(applied).forEach(function (o) { var g = applied[o].group; g.children.forEach(function (ch) { if (ch.userData.isItem) groups.push(ch); }); });
+    if (!groups.length) return null;
+    var hits = ray.intersectObjects(groups, true);
+    for (var i = 0; i < hits.length; i++) {
+      var h = hits[i], o = h.object; if (o.userData.noPick || o.isSprite) continue;
+      if (h.distance > maxDist) return null;
+      while (o && !o.userData.isItem) o = o.parent;
+      if (!o) continue;
+      var it = o.userData.item;
+      if (it.r18 && age !== 'y') { askAge(); return null; }
+      return { item: it, object: o, name: it.label || build.catName(it.type), price: it.price != null && it.price !== '' ? it.price : null, image: itemImage(it), distance: h.distance };
+    }
+    return null;
+  }
   function fetchOwner(owner) {
     pending[owner] = 1; inflight++;
     var url = LAYOUT_CFG.api + '?action=layoutPublic&event=' + encodeURIComponent(LAYOUT_CFG.event) + '&ownerId=' + encodeURIComponent(owner);
@@ -146,5 +174,5 @@ export function initLayouts(ctx) {
   } else {
     Object.keys(cache).forEach(function (o) { var c = cache[o]; if (c && c.L && byOwner[o]) apply(o, c.L, false); });
   }
-  return { tick: tick, pickables: pickables, applied: applied };
+  return { tick: tick, pickables: pickables, applied: applied, pickItem: pickItem };
 }

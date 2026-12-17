@@ -1,6 +1,8 @@
 // 自動產生：python3 mk_layout_builder.py（來源 booth-db layout.html 的建模程式）
 export function makeLayoutBuilder(T) {
 var SCHEMA = "booth-layout/v1", state = null, tableGroup = null;
+// 圖片輪廓載入完成後要重建（模擬頁裡的 rebuildItems；導覽裡交給 opt.onAsync）
+var onAsync = null; function rebuildItems() { if (onAsync) onAsync(); }
 // ===== 物品目錄（cm）。kind=face：w×h 是正面尺寸；其他 kind：w=寬、h=深、ht=高 =====
 var CATALOG = [
   {type:"book",cat:"product",name:"本子",w:18.2,h:25.7,color:"#f6d365",qty:true,kind:"face",pose:"flat",thick:0.5},
@@ -282,8 +284,8 @@ function placeGroup(g,it,base){var p=to3(it);
   if(it.type==="clothposter"){var cy=Math.max(it.ht/2+3,TABLE_H-4-it.ht/2)+(it.lift||0);g.position.set(Math.max(-state.table.w/2,Math.min(state.table.w/2,p.x)),cy,state.table.d/2+.8);g.rotation.y=0;return;}
   g.position.set(p.x,base,p.z);g.rotation.y=-it.rot*Math.PI/180;}
 function disposeGroup(g){g.traverse(function(o){if(o.geometry)o.geometry.dispose();});}
-return function build(st, opt) {
-  opt = opt || {};
+var build = function (st, opt) {
+  opt = opt || {}; if (opt.onAsync) onAsync = opt.onAsync;
   st = JSON.parse(JSON.stringify(st));
   if (!fixState(st)) return null;
   st.table.neighbors = false;
@@ -291,7 +293,9 @@ return function build(st, opt) {
   state = st; tableGroup = new T.Group(); buildTable();
   var root = new T.Group(); root.add(tableGroup);
   var bases = computeBases();
-  st.items.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (it) { root.add(buildItem(it, bases[it.id] || 0)); });
+  st.items.slice().sort(function (a, b) { return a.z - b.z; }).forEach(function (it) { var g = buildItem(it, bases[it.id] || 0); g.userData.item = it; g.userData.isItem = true; root.add(g); });
   return { group: root, w: st.table.w, d: st.table.d };
 };
+build.catName = function (type) { return cat(type).name; };
+return build;
 }

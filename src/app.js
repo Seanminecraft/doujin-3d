@@ -525,6 +525,7 @@ var mode = 'orbit', selected = null, target = null, autoWalk = false, autoIdx = 
 var keys = {}, joy = { x: 0, y: 0 };
 function setPlayer(x, z, yaw) { var p = nearestFree(x, z); player.x = p.x; player.z = p.z; if (yaw !== undefined) player.yaw = yaw; updateHash(); if (target) navigateTo(target, true); }
 function setMode(m) {
+  if (m !== 'walk') { endFocus(true); setFov(BASE_FOV || 60); }
   mode = m; document.body.dataset.mode = m; autoWalk = false;
   if (m === 'walk') { orbit.enabled = false; avatar.visible = false; }
   else { orbit.enabled = true; avatar.visible = true; orbit.target.set(player.x, 0, player.z); camera.position.set(player.x + 0, 26, player.z + 20); orbit.update(); }
@@ -534,15 +535,27 @@ function setMode(m) {
 var fly = null;
 function flyTo(x, z, dist) { if (mode !== 'orbit') return; fly = { t: 0, ft: orbit.target.clone(), fc: camera.position.clone(), tt: new THREE.Vector3(x, 0, z), tc: new THREE.Vector3(x, dist * 0.8, z + dist * 0.6) }; }
 
-window.addEventListener('keydown', function (e) { if (e.target.tagName === 'INPUT') return; keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+window.addEventListener('keydown', function (e) { if (e.target.tagName === 'INPUT') return;
+  if (mode === 'walk') { if (e.key === '+' || e.key === '=') { zoomBy(1 / 1.15); return; } if (e.key === '-' || e.key === '_') { zoomBy(1.15); return; } if (e.key === '0') { setFov(BASE_FOV); return; } if (e.key === 'Escape' && focus) { endFocus(); return; } }
+  keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
 window.addEventListener('keyup', function (e) { keys[e.code] = false; });
 
 // look-drag & tap picking on canvas
 var drag = null;
-canvas.addEventListener('pointerdown', function (e) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; });
+var touchPts = {}, pinch = null;
+function ptDist() { var k = Object.keys(touchPts); return k.length < 2 ? 0 : Math.hypot(touchPts[k[0]].x - touchPts[k[1]].x, touchPts[k[0]].y - touchPts[k[1]].y); }
+canvas.addEventListener('pointerdown', function (e) {
+  touchPts[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (Object.keys(touchPts).length >= 2) { drag = null; if (mode === 'walk') pinch = { d: ptDist() || 1, fov: zoomFov }; return; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+});
+function ptEnd(e) { delete touchPts[e.pointerId]; if (Object.keys(touchPts).length < 2) pinch = null; }
+window.addEventListener('pointerup', ptEnd); window.addEventListener('pointercancel', ptEnd);
 window.addEventListener('pointermove', function (e) {
+  if (touchPts[e.pointerId]) { touchPts[e.pointerId].x = e.clientX; touchPts[e.pointerId].y = e.clientY; }
+  if (pinch) { var d = ptDist(); if (d > 0) setFov(pinch.fov * pinch.d / d); return; }
   if (!drag || drag.id !== e.pointerId) return;
-  if (mode === 'walk') { player.yaw -= (e.clientX - drag.x) * 0.006; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (e.clientY - drag.y) * 0.006)); }
+  if (mode === 'walk' && !focus) { player.yaw -= (e.clientX - drag.x) * 0.006; player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (e.clientY - drag.y) * 0.006)); }
   drag.x = e.clientX; drag.y = e.clientY;
 });
 window.addEventListener('pointerup', function (e) {
@@ -554,6 +567,14 @@ var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function pick(px, py) {
   var r = canvas.getBoundingClientRect(); ndc.set((px - r.left) / r.width * 2 - 1, -(py - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
   if (setPosMode) { var hf = ray.intersectObject(floor)[0]; if (hf) { setPlayer(hf.point.x, hf.point.z); toggleSetPos(false); toast('已設定你的位置'); } return; }
+  if (focus) return;
+  if (mode === 'walk' && LT && LT.pickItem) {
+    // 小物品不好點：先試點到的位置，再試周圍一圈（約 14 px）
+    var ih = LT.pickItem(ray, ITEM_PICK_DIST), off = [[14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, 10], [10, -10], [-10, -10]];
+    for (var oi = 0; !ih && oi < off.length; oi++) { var n2 = new THREE.Vector2((px + off[oi][0] - r.left) / r.width * 2 - 1, -(py + off[oi][1] - r.top) / r.height * 2 + 1); ray.setFromCamera(n2, camera); ih = LT.pickItem(ray, ITEM_PICK_DIST); }
+    ray.setFromCamera(ndc, camera);
+    if (ih) { startFocus(ih); return; }
+  }
   var hits = ray.intersectObjects([tableMesh, labMesh, scrMesh, clothMesh].concat(labelsOn ? [floMesh] : [], LT ? LT.pickables : []), false);
   if (!hits.length) return;
   var h = hits[0], ti;
@@ -738,18 +759,85 @@ function resize() { var w = window.innerWidth, h = window.innerHeight; renderer.
 window.addEventListener('resize', resize);
 var clock = new THREE.Clock(), tt = 0;
 function tryMove(dx, dz) { if (free(player.x + dx, player.z)) player.x += dx; if (free(player.x, player.z + dz)) player.z += dz; }
+
+// ---------- 步行模式：畫面縮放（只改鏡頭 FOV，不移動鏡頭）與聚焦攤位擺設物品 ----------
+var BASE_FOV = 60, FOV_MIN = 20, FOV_MAX = 75, zoomFov = BASE_FOV, ITEM_PICK_DIST = 8;
+function zoomText() { return (Math.tan(BASE_FOV * Math.PI / 360) / Math.tan(zoomFov * Math.PI / 360)).toFixed(1) + '×'; }
+function setFov(v) {
+  zoomFov = Math.max(FOV_MIN, Math.min(FOV_MAX, v));
+  camera.fov = zoomFov; camera.updateProjectionMatrix();
+  var b = document.getElementById('zReset'); if (b) b.textContent = zoomText();
+}
+function zoomBy(k) { setFov(zoomFov * k); }
+canvas.addEventListener('wheel', function (e) { if (mode !== 'walk') return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
+['gesturestart', 'gesturechange'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#zoomPad{display:none;position:fixed;right:8px;bottom:calc(40px + env(safe-area-inset-bottom) + min(30vw,230px)*42/36);z-index:5;flex-direction:column;gap:6px}' +
+    'body[data-mode=walk] #zoomPad{display:flex}#zoomPad button{width:44px;height:40px;font-size:20px;padding:0;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}' +
+    '#zoomPad #zReset{font-size:12px;font-weight:700}' +
+    '#ifocus{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,94vw);max-height:62vh;background:rgba(255,255,255,.97);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:12;padding:10px;flex-direction:column;gap:8px}' +
+    '#ifocus.on{display:flex}#ifocus img{width:100%;max-height:44vh;object-fit:contain;background:#f3f3f3;border-radius:10px}#ifocus .row{display:flex;align-items:center;gap:8px}' +
+    '#ifocus .nm{flex:1;font-weight:700;font-size:16px;word-break:break-all}#ifocus .pr{color:#c92a2a;font-weight:700;white-space:nowrap}#ifocus .back{font-size:15px;padding:9px 14px;border:0;border-radius:10px;background:#1c3f8c;color:#fff;cursor:pointer}' +
+    'body.focusing #joy{opacity:.35;pointer-events:none}';
+  document.head.appendChild(css);
+  var zp = document.createElement('div'); zp.id = 'zoomPad';
+  zp.innerHTML = '<button id="zIn" title="放大畫面" aria-label="放大畫面">＋</button><button id="zReset" title="恢復原本大小" aria-label="恢復原本大小">1.0×</button><button id="zOut" title="縮小畫面" aria-label="縮小畫面">－</button>';
+  document.body.appendChild(zp);
+  zp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  document.getElementById('zIn').onclick = function () { zoomBy(1 / 1.2); };
+  document.getElementById('zOut').onclick = function () { zoomBy(1.2); };
+  document.getElementById('zReset').onclick = function () { setFov(BASE_FOV); toast('已恢復原本大小'); };
+  var fp = document.createElement('div'); fp.id = 'ifocus'; fp.setAttribute('role', 'dialog');
+  fp.innerHTML = '<img alt="" hidden><div class="row"><span class="nm"></span><span class="pr" hidden></span><button class="back">↩ 返回</button></div>';
+  document.body.appendChild(fp);
+  fp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  fp.querySelector('.back').onclick = function () { endFocus(); };
+})();
+var focus = null, _fq = new THREE.Quaternion(), _fcam = new THREE.PerspectiveCamera();
+function startFocus(h) {
+  if (focus || mode !== 'walk') return;
+  autoWalk = false; joy.x = joy.y = 0;
+  var box = new THREE.Box3().setFromObject(h.object), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  var size = Math.max(sz.x, sz.y, sz.z, 0.05);
+  var dir = new THREE.Vector3(camera.position.x - c.x, 0, camera.position.z - c.z); if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
+  var d = Math.max(0.3, Math.min(1.6, size * 2.2 / Math.tan(zoomFov * Math.PI / 360) * 0.5));
+  var to = new THREE.Vector3(c.x + dir.x * d, Math.max(0.3, c.y + d * 0.35), c.z + dir.z * d);
+  _fcam.position.copy(to); _fcam.lookAt(c);
+  focus = { t: 0, dir: 1, fp: camera.position.clone(), fq: camera.quaternion.clone(), tp: to, tq: _fcam.quaternion.clone() };
+  document.body.classList.add('focusing');
+  var fp = document.getElementById('ifocus'), img = fp.querySelector('img'), pr = fp.querySelector('.pr');
+  if (h.image) { img.hidden = false; img.onerror = function () { var m = /lh3\.googleusercontent\.com\/d\/([\w-]+)/.exec(img.src); if (m && !img._fb) { img._fb = 1; img.src = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1000'; } else img.hidden = true; }; img._fb = 0; img.src = h.image; img.alt = h.name; } else { img.hidden = true; img.removeAttribute('src'); }
+  fp.querySelector('.nm').textContent = h.name + (h.item.r18 ? '（R18）' : '');
+  if (h.price != null) { pr.hidden = false; pr.textContent = /^\d+(\.\d+)?$/.test(String(h.price)) ? 'NT$ ' + h.price : String(h.price); } else pr.hidden = true;
+  fp.classList.add('on');
+}
+function endFocus(now) {
+  if (!focus) return;
+  document.getElementById('ifocus').classList.remove('on');
+  if (now) { focus = null; document.body.classList.remove('focusing'); return; }
+  if (focus.dir === 1) { focus.dir = -1; focus.t = 1; }
+}
+function stepFocus(dt) {
+  focus.t = Math.max(0, Math.min(1, focus.t + focus.dir * dt / 0.6));
+  var k = focus.t * focus.t * (3 - 2 * focus.t);
+  camera.position.lerpVectors(focus.fp, focus.tp, k);
+  _fq.copy(focus.fq).slerp(focus.tq, k); camera.quaternion.copy(_fq);
+  if (focus.dir === -1 && focus.t <= 0) { focus = null; document.body.classList.remove('focusing'); camera.position.set(player.x, EYE, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
+}
 function loop() {
   var dt = Math.min(clock.getDelta(), 0.05); tt += dt;
   var f = 0, s = 0, turn = 0;
   if (keys.KeyW || keys.ArrowUp) f += 1; if (keys.KeyS || keys.ArrowDown) f -= 1; if (keys.KeyD) s += 1; if (keys.KeyA) s -= 1;
   if (keys.ArrowLeft || keys.KeyQ) turn += 1; if (keys.ArrowRight || keys.KeyE) turn -= 1;
   f -= joy.y; s += joy.x;
+  if (focus) { f = 0; s = 0; turn = 0; }
   if ((f || s || turn) && mode === 'orbit' && (keys.KeyW || keys.KeyS || keys.ArrowUp || keys.ArrowDown)) setMode('walk');
   if (f || s || turn) autoWalk = false;
   var sp = (keys.ShiftLeft || keys.ShiftRight) ? 3.2 : 1.6;
   player.yaw += turn * 1.8 * dt;
   if (f || s) { var sy = Math.sin(player.yaw), cy = Math.cos(player.yaw); tryMove((-sy * f + cy * s) * sp * dt, (-cy * f - sy * s) * sp * dt); }
-  if (autoWalk && route) {
+  if (autoWalk && route && !focus) {
     var tp = route[autoIdx]; if (!tp) autoWalk = false; else {
       var dx = tp.x - player.x, dz = tp.z - player.z, d = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz), diff = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw));
       player.yaw += diff * Math.min(1, dt * 5); player.pitch += (-0.12 - player.pitch) * dt * 3;
@@ -758,7 +846,8 @@ function loop() {
     }
   }
   avatar.position.set(player.x, 0, player.z); avatar.rotation.y = player.yaw;
-  if (mode === 'walk') { camera.position.set(player.x, EYE, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
+  if (mode === 'walk' && focus) stepFocus(dt);
+  else if (mode === 'walk') { camera.position.set(player.x, EYE, player.z); camera.rotation.set(player.pitch, player.yaw, 0); }
   else {
     if (fly) { fly.t = Math.min(1, fly.t + dt / 0.7); var k = fly.t * fly.t * (3 - 2 * fly.t); orbit.target.lerpVectors(fly.ft, fly.tt, k); camera.position.lerpVectors(fly.fc, fly.tc, k); if (fly.t >= 1) fly = null; }
     orbit.update();
