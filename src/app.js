@@ -380,6 +380,19 @@ function setLabels(v) {
 // hide the original table / chair / poles / scroll / labels of one booth (used when a published layout replaces it)
 var ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function collapseQuads(m, i) { var own = m.userData.owner, pos = m.geometry.attributes.position; for (var k = 0; k < own.length; k++) if (own[k] === i) for (var v = 0; v < 6; v++) pos.setXYZ(k * 6 + v, 0, -50, 0); pos.needsUpdate = true; }
+// 還原被隱藏的原本桌子等（🔄 更新場景時，擺設已取消公開的攤位用）
+var origQuad = {};
+function showTable(i) {
+  var m = new THREE.Matrix4();
+  [[tableMesh, i], [chairMesh, i], [poleMesh, i * 2], [poleMesh, i * 2 + 1], [rodMesh, i * 2], [rodMesh, i * 2 + 1]].forEach(function (p) { var o = origMat[p[0].uuid + ':' + p[1]]; if (o) { p[0].setMatrixAt(p[1], o); p[0].instanceMatrix.needsUpdate = true; } });
+  [labMesh, scrMesh, clothMesh].forEach(function (m) { var o = origQuad[m.uuid]; if (!o) return; var own = m.userData.owner, pos = m.geometry.attributes.position; for (var k = 0; k < own.length; k++) if (own[k] === i) for (var v = 0; v < 6; v++) { var q = (k * 6 + v) * 3; pos.setXYZ(k * 6 + v, o[q], o[q + 1], o[q + 2]); } pos.needsUpdate = true; });
+}
+var origMat = {};
+function saveOriginalTables() {
+  var m = new THREE.Matrix4();
+  [tableMesh, chairMesh, poleMesh, rodMesh].forEach(function (mesh) { for (var i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); origMat[mesh.uuid + ':' + i] = m.clone(); } });
+  [labMesh, scrMesh, clothMesh].forEach(function (mesh) { origQuad[mesh.uuid] = mesh.geometry.attributes.position.array.slice(); });
+}
 function hideTable(i) {
   tableMesh.setMatrixAt(i, ZERO); chairMesh.setMatrixAt(i, ZERO);
   poleMesh.setMatrixAt(i * 2, ZERO); poleMesh.setMatrixAt(i * 2 + 1, ZERO); rodMesh.setMatrixAt(i * 2, ZERO); rodMesh.setMatrixAt(i * 2 + 1, ZERO);
@@ -1075,7 +1088,8 @@ setPlayer = function (x, z, yaw) { _setPlayer0(x, z, yaw); if (plan) { planCur =
 var LT = null;
 setLabels(labelsOn);
 document.getElementById('lblBtn').onclick = function () { setLabels(!labelsOn); toast(labelsOn ? '已顯示攤位名稱與編號' : '已隱藏攤位名稱與編號'); };
-try { LT = initLayouts({ scene: scene, TABLES: TABLES, TBYID: TBYID, hideTable: hideTable, focus: function () { return mode === 'walk' ? { x: player.x, z: player.z } : { x: orbit.target.x, z: orbit.target.z }; } }); } catch (e) { console.warn('layouts disabled', e); }
+try { saveOriginalTables(); } catch (e) { console.warn('saveOriginalTables', e); }
+try { LT = initLayouts({ scene: scene, TABLES: TABLES, TBYID: TBYID, hideTable: hideTable, showTable: showTable, focus: function () { return mode === 'walk' ? { x: player.x, z: player.z } : { x: orbit.target.x, z: orbit.target.z }; } }); } catch (e) { console.warn('layouts disabled', e); }
 
 // ---------- start ----------
 (function () {

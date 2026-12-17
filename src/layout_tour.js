@@ -82,7 +82,7 @@ export function initLayouts(ctx) {
     if (applied[owner]) { ctx.scene.remove(applied[owner].group); }
     var r18 = hasR18(st);
     if (r18 && age === null) { if (waitAge.indexOf(owner) < 0) waitAge.push(owner); askAge(); }
-    var c = center(tables), data = resolveDrive(JSON.parse(JSON.stringify(st)));
+    var c = center(tables), src = resolveDrive(JSON.parse(JSON.stringify(st))), data = JSON.parse(JSON.stringify(src));
     fitTable(data, boothCount(c.tables));
     var res; try { res = build(data, { r18: age === 'y', onAsync: rebuildSoon }); } catch (e) { console.warn('layout build failed', owner, e); return; }
     if (!res) return;
@@ -96,7 +96,7 @@ export function initLayouts(ctx) {
       var pb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.6).translate(0, 0.4, 0), new THREE.MeshBasicMaterial());
       pb.visible = false; pb.position.set(t.x, 0, t.z); pb.rotation.y = t.yaw; pb.userData.ti = t.i; pb.updateMatrixWorld(); pickables.push(pb); pbs.push(pb);
     });
-    applied[owner] = { group: g, st: st, demo: demo, pbs: pbs };
+    applied[owner] = { group: g, st: src, demo: demo, pbs: pbs };
   }
   function save() { lsSet(CACHE_KEY, JSON.stringify(cache)); }
   // 圖片輪廓（依圖片外形）載入完成後，重建已套用的擺設（取代模擬頁的 rebuildItems）
@@ -127,14 +127,40 @@ export function initLayouts(ctx) {
   }
   function fetchOwner(owner) {
     pending[owner] = 1; inflight++;
-    var url = LAYOUT_CFG.api + '?action=layoutPublic&event=' + encodeURIComponent(LAYOUT_CFG.event) + '&ownerId=' + encodeURIComponent(owner);
+    var url = LAYOUT_CFG.api + '?action=layoutPublic&event=' + encodeURIComponent(LAYOUT_CFG.event) + '&ownerId=' + encodeURIComponent(owner) + '&_=' + Date.now(); // cache-buster
     var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
     fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) throw new Error('bad');
       var L = j.data && j.data.layout && Array.isArray(j.data.layout.items) ? j.data.layout : null;
       cache[owner] = { t: Date.now(), L: L }; save();
-      if (L) apply(owner, L, false);
-    }).catch(function () { failed[owner] = 1; }).then(function () { clearTimeout(to); inflight--; delete pending[owner]; });
+      if (L) apply(owner, L, false); else if (refreshing && applied[owner] && ctx.showTable) removeApplied(owner);
+    }).catch(function () { failed[owner] = 1; }).then(function () { clearTimeout(to); inflight--; delete pending[owner]; if (refreshing && refreshLeft) refreshLeft(); });
+  }
+  // ---------- 🔄 更新場景 ----------
+  var refreshing = false, refreshQueue = [], refreshCoolUntil = 0;
+  function removeApplied(owner) {
+    var a = applied[owner]; if (!a) return;
+    ctx.scene.remove(a.group); (a.pbs || []).forEach(function (o) { var k = pickables.indexOf(o); if (k >= 0) pickables.splice(k, 1); });
+    if (ctx.showTable) (a.pbs || []).forEach(function (o) { if (o.userData.ti !== undefined) ctx.showTable(o.userData.ti); });
+    delete applied[owner];
+  }
+  function refreshLeft() {
+    while (refreshQueue.length && inflight < LAYOUT_CFG.maxParallel) fetchOwner(refreshQueue.shift());
+    if (!refreshQueue.length && inflight === 0) { refreshing = false; setRefreshUi('done'); }
+  }
+  function refresh() {
+    if (DEMO) { toastMsg('示範模式的擺設是假資料，不需要更新'); return; }
+    if (refreshing) return;
+    if (Date.now() < refreshCoolUntil) { toastMsg('請稍等 ' + Math.ceil((refreshCoolUntil - Date.now()) / 1000) + ' 秒再更新'); return; }
+    refreshCoolUntil = Date.now() + 10000;
+    cache = {}; try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    failed = {};
+    var f = ctx.focus();
+    refreshQueue = Object.keys(byOwner).filter(function (o) { return !pending[o] && byOwner[o].some(function (t) { return Math.hypot(t.x - f.x, t.z - f.z) < LAYOUT_CFG.radius; }); });
+    refreshing = true; setRefreshUi('busy');
+    refreshQueue.slice().forEach(function () {});
+    if (!refreshQueue.length && inflight === 0) { refreshing = false; setRefreshUi('done'); return; }
+    refreshLeft();
   }
   // 只讀附近的攤位，最多同時 2 個請求；結果快取 30 分鐘，失敗就安靜維持原本的顯示
   function tick() {
@@ -164,6 +190,27 @@ export function initLayouts(ctx) {
     el.querySelector('.n').onclick = function () { done('n'); };
   }
 
+  // ---------- 🔄 更新場景按鈕 ----------
+  var refreshBtn = null, toastEl = null, toastTimer = 0;
+  function toastMsg(msg) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:40;background:rgba(0,0,0,.78);color:#fff;font-size:14px;font-weight:700;padding:7px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.style.opacity = '1'; clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.style.opacity = '0'; }, 1800);
+  }
+  function setRefreshUi(state) {
+    if (!refreshBtn) return;
+    if (state === 'busy') { refreshBtn.disabled = true; refreshBtn.innerHTML = '<span class="lspin"></span> 更新中'; }
+    else { refreshBtn.innerHTML = '🔄 更新場景'; if (state === 'done') toastMsg('已更新'); setTimeout(function () { if (!refreshing && refreshBtn) refreshBtn.disabled = false; }, 10000); }
+  }
+  (function () {
+    var css = document.createElement('style');
+    css.textContent = '#layoutRefreshBtn:disabled{opacity:.6;cursor:default}.lspin{display:inline-block;width:12px;height:12px;border:2px solid #999;border-top-color:#1c3f8c;border-radius:50%;vertical-align:-2px;animation:lspin .8s linear infinite}@keyframes lspin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(css);
+    var host = document.getElementById('btns'); if (!host) return;
+    refreshBtn = document.createElement('button'); refreshBtn.className = 'btn'; refreshBtn.id = 'layoutRefreshBtn';
+    refreshBtn.textContent = '🔄 更新場景'; refreshBtn.title = '清除擺設快取，重新讀取附近攤位已公開的擺設';
+    var lbl = document.getElementById('lblBtn'); if (lbl && lbl.parentNode === host) host.insertBefore(refreshBtn, lbl.nextSibling); else host.appendChild(refreshBtn);
+    refreshBtn.onclick = function () { refresh(); };
+  })();
   // 已快取的公開擺設先直接套用（不發請求）
   if (DEMO) {
     var bar = document.createElement('div');
@@ -174,5 +221,5 @@ export function initLayouts(ctx) {
   } else {
     Object.keys(cache).forEach(function (o) { var c = cache[o]; if (c && c.L && byOwner[o]) apply(o, c.L, false); });
   }
-  return { tick: tick, pickables: pickables, applied: applied, pickItem: pickItem };
+  return { tick: tick, pickables: pickables, applied: applied, pickItem: pickItem, refresh: refresh };
 }
