@@ -789,9 +789,9 @@ canvas.addEventListener('wheel', function (e) { if (mode !== 'walk') return; e.p
   css.textContent = '#zoomPad{display:none;position:fixed;right:8px;bottom:calc(40px + env(safe-area-inset-bottom) + min(30vw,230px)*42/36);z-index:5;flex-direction:column;gap:6px}' +
     'body[data-mode=walk] #zoomPad{display:flex}#zoomPad button{width:44px;height:40px;font-size:20px;padding:0;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}' +
     '#zoomPad #zReset{font-size:12px;font-weight:700}' +
-    '#ifocus{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,94vw);max-height:62vh;background:rgba(255,255,255,.97);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:12;padding:10px;flex-direction:column;gap:8px}' +
-    '#ifocus.on{display:flex}#ifocus img{width:100%;max-height:44vh;object-fit:contain;background:#f3f3f3;border-radius:10px}#ifocus .row{display:flex;align-items:center;gap:8px}' +
-    '#ifocus .nm{flex:1;font-weight:700;font-size:16px;word-break:break-all}#ifocus .pr{color:#c92a2a;font-weight:700;white-space:nowrap}#ifocus .back{font-size:15px;padding:9px 14px;border:0;border-radius:10px;background:#1c3f8c;color:#fff;cursor:pointer}' +
+    '#ifocus{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,94vw);background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:12;padding:6px 8px 6px 14px}' +
+    '#ifocus.on{display:block}#ifocus .row{display:flex;align-items:center;gap:8px}' +
+    '#ifocus .nm{flex:1;font-weight:700;font-size:16px;word-break:break-all}#ifocus .pr{color:#c92a2a;font-weight:700;white-space:nowrap}#ifocus .back{font-size:14px;padding:7px 12px;border:0;border-radius:9px;background:#1c3f8c;color:#fff;cursor:pointer}' +
     'body.focusing #joy{opacity:.35;pointer-events:none}';
   document.head.appendChild(css);
   var zp = document.createElement('div'); zp.id = 'zoomPad';
@@ -802,7 +802,7 @@ canvas.addEventListener('wheel', function (e) { if (mode !== 'walk') return; e.p
   document.getElementById('zOut').onclick = function () { zoomBy(1.2); };
   document.getElementById('zReset').onclick = function () { setFov(BASE_FOV); toast('已恢復原本大小'); };
   var fp = document.createElement('div'); fp.id = 'ifocus'; fp.setAttribute('role', 'dialog');
-  fp.innerHTML = '<img alt="" hidden><div class="row"><span class="nm"></span><span class="pr" hidden></span><button class="back">↩ 返回</button></div>';
+  fp.innerHTML = '<div class="row"><span class="nm"></span><span class="pr" hidden></span><button class="back">↩ 返回</button></div>';
   document.body.appendChild(fp);
   fp.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
   fp.querySelector('.back').onclick = function () { endFocus(); };
@@ -819,8 +819,7 @@ function startFocus(h) {
   _fcam.position.copy(to); _fcam.lookAt(c);
   focus = { t: 0, dir: 1, fp: camera.position.clone(), fq: camera.quaternion.clone(), tp: to, tq: _fcam.quaternion.clone() };
   document.body.classList.add('focusing');
-  var fp = document.getElementById('ifocus'), img = fp.querySelector('img'), pr = fp.querySelector('.pr');
-  if (h.image) { img.hidden = false; img.onerror = function () { var m = /lh3\.googleusercontent\.com\/d\/([\w-]+)/.exec(img.src); if (m && !img._fb) { img._fb = 1; img.src = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1000'; } else img.hidden = true; }; img._fb = 0; img.src = h.image; img.alt = h.name; } else { img.hidden = true; img.removeAttribute('src'); }
+  var fp = document.getElementById('ifocus'), pr = fp.querySelector('.pr');
   fp.querySelector('.nm').textContent = h.name + (h.item.r18 ? '（R18）' : '');
   if (h.price != null) { pr.hidden = false; pr.textContent = /^\d+(\.\d+)?$/.test(String(h.price)) ? 'NT$ ' + h.price : String(h.price); } else pr.hidden = true;
   fp.classList.add('on');
