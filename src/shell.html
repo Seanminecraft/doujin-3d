@@ -100,10 +100,39 @@ body[data-mode=walk] #src{display:none}
 #info .efall img{max-width:100%;max-height:220px;object-fit:contain;display:block;margin:0 auto 8px}
 #info .efbtn{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:8px;background:#2f7cf6;color:#fff;text-decoration:none}
 @media (max-width:600px){#info .eframe{height:300px}#info .lbtn{font-size:13px;padding:9px 4px}}
+
+/* 試行版標示、正式版按鈕、更新日誌、使用回饋 */
+#pilotBadge{display:inline-block;margin-left:6px;background:#ff6a00;color:#fff;border:0;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;cursor:pointer;vertical-align:middle;line-height:1.4}
+#pilotRight{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:flex-start}
+#officialBtn{background:#ff6a00;color:#fff;text-decoration:none;font-weight:700;display:inline-flex;align-items:center}
+.pilotMask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9990;align-items:center;justify-content:center;padding:16px}
+.pilotMask.show{display:flex}
+.pilotBox{background:#fff;border-radius:14px;max-width:440px;width:100%;max-height:88vh;overflow:auto;padding:18px;font-size:15px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.3);-webkit-user-select:text;user-select:text;position:relative}
+.pilotBox h3{margin:0 0 8px;font-size:19px;color:#1c3f8c}
+.pilotBox .x{position:absolute;right:10px;top:10px;border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+.pilotList{margin:6px 0 10px;padding-left:0;list-style:none}
+.pilotRow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pilotRow>*{flex:1;min-width:140px;min-height:44px;font-size:15px;border:0;border-radius:10px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:6px 10px;text-align:center}
+.pilotRow .go{background:#1c3f8c;color:#fff}.pilotRow .ok{background:#ff6a00;color:#fff}
+.pilotNever{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px;color:#444;cursor:pointer}
+.pilotNever input{width:18px;height:18px}
+.pilotTools{display:flex;gap:8px;margin-top:12px}
+.pilotTools button{flex:1;padding:8px;border:0;border-radius:9px;background:#eef3ff;color:#1c3f8c;font-weight:700;cursor:pointer;font-size:14px}
+.chgList h4{margin:10px 0 4px;font-size:15px;color:#1c3f8c}
+.chgList ul{margin:0;padding-left:20px;font-size:14px}
+#fbForm label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+#fbForm select,#fbForm textarea,#fbForm input[type=text]{width:100%;font-size:16px;padding:8px 10px;border:1.5px solid #bbb;border-radius:8px;font-family:inherit}
+#fbForm textarea{min-height:110px;resize:vertical}
+#fbCount{font-size:12px;color:#888;text-align:right}
+#fbMsg{margin-top:8px;font-size:14px;min-height:20px}
+#fbMsg.ok{color:#1a7f37}#fbMsg.err{color:#c62828}
+#fbSend:disabled{opacity:.6;cursor:default}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+@media (max-width:600px){#pilotRight{flex:1 0 100%;justify-content:flex-end;margin-left:0}#pilotBadge{font-size:11px;padding:1px 7px}}
 </style></head><body data-mode="orbit">
 <canvas id="c"></canvas>
 <div id="top">
- <div id="title">蔚藍檔案 Only 7 會場導覽（試行版）<small>2027/01/09（六）台北客家文化中心 5F</small></div>
+ <div id="title">蔚藍檔案 Only 7 會場導覽 <button type="button" id="pilotBadge" title="查看試行版說明">試行版</button><small>2027/01/09（六）台北客家文化中心 5F</small></div>
  <div id="sbox"><input id="q" type="search" placeholder="🔍 搜尋攤位編號或社團名（例：B05、けいけい）" autocomplete="off"><div id="res"></div></div>
  <div id="btns">
   <button class="btn" id="modeBtn">🚶 步行模式</button>
@@ -115,6 +144,51 @@ body[data-mode=walk] #src{display:none}
   <button class="btn" id="helpBtn">❓</button>
   <div id="places"></div>
  </div>
+
+<div id="pilotRight">
+ <button class="btn" id="chgBtn" type="button">📋 更新日誌</button>
+ <button class="btn" id="fbBtn" type="button">💬 使用回饋</button>
+ <a class="btn" id="officialBtn" href="https://tw-doujin.info/event/ba7" target="_blank" rel="noopener">正式版（攤位查詢網）</a>
+</div>
+<div class="pilotMask" id="pilotGate"><div class="pilotBox" role="dialog" aria-modal="true" aria-labelledby="pilotTitle">
+ <h3 id="pilotTitle">此為試行版</h3>
+ <ol class="pilotList">
+  <li>1、會優先測試與更新新功能</li>
+  <li>2、當功能確認可行後，會加入到正式版</li>
+  <li>3、試行版的使用者資料（個人標籤、筆記等），將不會自動與攤位查詢網內的使用者資料互通</li>
+  <li>4、場景建模呈現會略與正式版有差異</li>
+  <li>5、攤位資訊與場景導覽，請以正式版呈現為準</li>
+ </ol>
+ <div class="pilotRow"><a class="go" href="https://tw-doujin.info/event/ba7" target="_blank" rel="noopener">前往正式版（攤位查詢網）</a><button class="ok" id="pilotOk" type="button">我知道了，進入試行版</button></div>
+ <label class="pilotNever"><input type="checkbox" id="pilotNever"> 不再提醒</label>
+ <div class="pilotTools"><button type="button" id="pilotChg">📋 更新日誌</button><button type="button" id="pilotFb">💬 使用回饋</button></div>
+</div></div>
+<div class="pilotMask" id="chgModal"><div class="pilotBox" role="dialog" aria-modal="true">
+ <button class="x" type="button" data-close="chgModal" aria-label="關閉">✕</button>
+ <h3>📋 更新日誌</h3>
+ <div class="chgList">
+  <h4>2026/12/21</h4><ul><li>頁首加上「試行版」標示，點一下可以再看試行版說明。</li><li>頁首右側加上「正式版（攤位查詢網）」按鈕。</li><li>進入網頁時會顯示試行版說明（可勾選「不再提醒」）。</li><li>新增「更新日誌」與「使用回饋」。</li></ul>
+  <h4>2026/12/17</h4><ul><li>點商品靠近看時，不再跳出大圖，直接看場景中的商品。</li><li>新增「🔄 更新場景」按鈕，可以立刻重新讀取附近攤位最新公開的擺設。</li><li>步行模式可以縮放畫面，也可以點攤位上的物品靠近看。</li><li>修正攤位擺設的商品圖片沒有顯示的問題。</li><li>攤位擺設的桌子大小改成依社團攤數計算。</li><li>攤主公開的攤位擺設會出現在 3D 導覽中，攤位名稱與編號可以開關顯示，並加入年齡確認。</li></ul>
+  <h4>2026/12/16</h4><ul><li>修正導覽箭頭的流動方向。</li><li>舞台後方儲藏區依結構圖重畫。</li><li>隔間門口改為較寬的門口，加入連結按鈕與內嵌顯示。</li><li>加入收藏與逛場動線功能。</li><li>3D 會場導覽第一版上線。</li></ul>
+ </div>
+</div></div>
+<div class="pilotMask" id="fbModal"><div class="pilotBox" role="dialog" aria-modal="true">
+ <button class="x" type="button" data-close="fbModal" aria-label="關閉">✕</button>
+ <h3>💬 使用回饋</h3>
+ <div style="font-size:13px;color:#555">歡迎回報問題、許願新功能或告訴我們操作上的困擾。</div>
+ <form id="fbForm" autocomplete="off">
+  <label for="fbCat">類型</label>
+  <select id="fbCat"><option>Bug 回報</option><option>功能許願</option><option>操作問題</option><option>其他</option></select>
+  <label for="fbText">內容（必填）</label>
+  <textarea id="fbText" maxlength="1000" placeholder="請描述你遇到的問題或想要的功能"></textarea>
+  <div id="fbCount">0 / 1000</div>
+  <label for="fbContact">聯絡方式或暱稱（選填）</label>
+  <input type="text" id="fbContact" maxlength="100">
+  <input type="text" id="fbHp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="pilotRow"><button class="ok" id="fbSend" type="submit">送出回饋</button></div>
+  <div id="fbMsg" role="status"></div>
+ </form>
+</div></div>
 </div>
 <div id="mmcap">小地圖：點一下＝設定你的位置</div>
 <canvas id="mm"></canvas>
@@ -138,4 +212,44 @@ body[data-mode=walk] #src{display:none}
 <div id="src"></div>
 <script>/*DATA*/</script>
 <script>/*APP*/</script>
+<script>
+(function(){
+ var API='https://script.google.com/macros/s/AKfycbz-aO4HjQMeIFYgEjtP5KPTbNE8d7c9ObP9oK5Y_dfh6Mz6xs4GTbMzKIGe2HUbM3Sm/exec';
+ var KEY='bao7.pilotHide.v1';
+ function $(id){return document.getElementById(id)}
+ function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+ function lsSet(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+ function show(id){$(id).classList.add('show')}
+ function hide(id){$(id).classList.remove('show')}
+ function openPilot(){if($('ageGate')){setTimeout(openPilot,400);return}show('pilotGate')}
+ function closePilot(){lsSet(KEY,$('pilotNever').checked?'1':null);hide('pilotGate')}
+ $('pilotBadge').onclick=function(){hide('chgModal');hide('fbModal');openPilot()};
+ $('pilotOk').onclick=closePilot;
+ $('chgBtn').onclick=function(){show('chgModal')};
+ $('fbBtn').onclick=function(){show('fbModal')};
+ $('pilotChg').onclick=function(){closePilot();show('chgModal')};
+ $('pilotFb').onclick=function(){closePilot();show('fbModal')};
+ Array.prototype.forEach.call(document.querySelectorAll('[data-close]'),function(b){b.onclick=function(){hide(b.getAttribute('data-close'))}});
+ ['chgModal','fbModal'].forEach(function(id){$(id).addEventListener('click',function(e){if(e.target===this)hide(id)})});
+ if(lsGet(KEY)!=='1')openPilot();
+ var ta=$('fbText');ta.addEventListener('input',function(){$('fbCount').textContent=ta.value.length+' / 1000'});
+ function device(){var ua=navigator.userAgent||'',k=(navigator.maxTouchPoints>1&&/Macintosh/.test(ua))||/iPad|Tablet/i.test(ua)?'平板':/Mobi|Android|iPhone/i.test(ua)?'手機':'電腦';return (k+' '+screen.width+'x'+screen.height+' '+ua).slice(0,300)}
+ $('fbForm').onsubmit=function(e){
+  e.preventDefault();
+  var msg=$('fbMsg'),btn=$('fbSend'),text=ta.value.trim(),contact=$('fbContact').value.trim();
+  msg.className='';
+  if(!text){msg.className='err';msg.textContent='請先填寫內容。';ta.focus();return}
+  if(text.length>1000||contact.length>100){msg.className='err';msg.textContent='內容最多 1000 字，聯絡方式最多 100 字。';return}
+  if($('fbHp').value){msg.className='ok';msg.textContent='已收到你的回饋，謝謝！';return}
+  btn.disabled=true;btn.textContent='送出中…';msg.textContent='';
+  var ctl=window.AbortController?new AbortController():null,timer=setTimeout(function(){ctl&&ctl.abort()},30000);
+  var body={action:'feedback.submit',eventCode:'BA7',category:$('fbCat').value,message:text,contact:contact,version:'試行版',device:device()};
+  fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})
+   .then(function(r){return r.json()})
+   .then(function(j){if(!j||!j.ok)throw new Error(j&&j.error||'fail');msg.className='ok';msg.textContent='已收到你的回饋，謝謝！';ta.value='';$('fbContact').value='';$('fbCount').textContent='0 / 1000'})
+   .catch(function(){msg.className='err';msg.textContent='送出失敗，請稍後再試一次。你填的內容都還在。'})
+   .then(function(){clearTimeout(timer);btn.disabled=false;btn.textContent='送出回饋'});
+ };
+})();
+</script>
 </body></html>

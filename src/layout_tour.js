@@ -178,7 +178,9 @@ export function initLayouts(ctx) {
 
   // ---------- 年齡確認（頁面內視窗，不用 confirm()，嵌入 Google 協作平台也能用） ----------
   function askAge() {
-    if (ageAsked) return; ageAsked = true;
+    if (ageAsked) return;
+    var pg = document.getElementById('pilotGate'); if (pg && pg.classList.contains('show')) { setTimeout(askAge, 400); return; } // 試行版說明視窗開著時先等它關閉，避免重疊
+    ageAsked = true;
     var css = document.createElement('style');
     css.textContent = '#ageGate{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}#ageGate .box{background:#fff;border-radius:14px;max-width:360px;width:100%;padding:18px;font-size:15px;line-height:1.6;box-shadow:0 8px 30px rgba(0,0,0,.3)}#ageGate h3{margin:0 0 8px;font-size:18px}#ageGate .row{display:flex;gap:8px;margin-top:14px}#ageGate button{flex:1;min-height:46px;font-size:16px;border:0;border-radius:10px;font-weight:700;cursor:pointer}#ageGate .y{background:#d6336c;color:#fff}#ageGate .n{background:#eee;color:#222}';
     document.head.appendChild(css);
