@@ -129,26 +129,86 @@ body[data-mode=walk] #src{display:none}
 #fbSend:disabled{opacity:.6;cursor:default}
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
 @media (max-width:600px){#pilotRight{flex:1 0 100%;justify-content:flex-end;margin-left:0}#pilotBadge{font-size:11px;padding:1px 7px}}
+
+/* GB-17 Google 地圖式按鈕分區 */
+#top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+#tl{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:400px;pointer-events:none!important}
+#tl>*{pointer-events:auto}
+#title{align-self:flex-start;background:rgba(255,255,255,.95);color:#1c3f8c;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:6px 12px}
+#title small{color:#555;opacity:1}
+#sbox{flex:none;width:100%;max-width:none}
+#q{border:0;border-radius:24px;padding:11px 18px;box-shadow:0 2px 8px rgba(0,0,0,.22),0 0 1px rgba(0,0,0,.2)}
+#q:focus{box-shadow:0 3px 12px rgba(0,0,0,.3),0 0 0 2px #1c3f8c}
+#res{top:48px;border-radius:14px}
+#chips{position:relative;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none!important}
+#chips>*{pointer-events:auto}
+.chip{border-radius:999px;padding:6px 12px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+#places{left:0;right:auto;top:38px;width:200px}
+#pilotRight{margin-left:0;flex-wrap:nowrap;align-items:center}
+#pilotRight .btn{border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#officialBtn{background:#ff6a00;color:#fff;font-weight:800}
+#moreWrap{position:relative}
+#btns{display:none;position:absolute;right:0;top:calc(100% + 6px);width:210px;flex-direction:column;gap:2px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:6px;z-index:9}
+#btns.show{display:flex}
+#btns .btn{box-shadow:none;border-radius:8px;text-align:left;width:100%;padding:9px 10px;background:#fff}
+#btns .btn:hover{background:#f0f5ff}
+#lblBtn.on::after{content:'：開';color:#1c7c31;font-weight:700}
+#lblBtn:not(.on)::after{content:'：關';color:#888}
+#mapCtl{position:fixed;right:calc(14px + min(30vw,230px));z-index:5;display:flex;flex-direction:column;gap:6px;align-items:stretch;bottom:calc(8px + env(safe-area-inset-bottom))}
+#mapCtl .btn{padding:8px 6px;font-size:13px;border-radius:10px;min-width:64px}
+body[data-mode=walk] #mapCtl{bottom:calc(8px + env(safe-area-inset-bottom))}
+body[data-mode=walk] #zoomPad{right:calc(14px + min(30vw,230px));bottom:calc(92px + env(safe-area-inset-bottom))}
+#fav{top:calc(60px + env(safe-area-inset-top))}
+#help{width:min(480px,94vw);max-height:86vh;overflow:auto;-webkit-user-select:text;user-select:text;cursor:default}
+#help h4{margin:12px 0 4px;color:#1c3f8c}
+#help .hcard{background:#f4f8ff;border:1px solid #d6e3fa;border-radius:10px;padding:8px 12px;margin-top:6px}
+#help .hcard ol{margin:4px 0 0;padding-left:22px}
+#help a{color:#1c3f8c;font-weight:700}
+#help .hx{position:sticky;float:right;top:0;border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
+@media (max-width:640px){
+ #top{grid-template-columns:minmax(0,1fr);gap:6px}
+ #tl{display:contents}
+ #title{grid-row:1;max-width:100%}
+ #pilotRight{grid-row:2;justify-self:start;flex-wrap:wrap}
+ #sbox{grid-row:3}
+ #chips{grid-row:4}
+ #fav{top:calc(178px + env(safe-area-inset-top));max-height:calc(100vh - 196px - min(34vw,230px)*1.25)}
+ #mapCtl{right:calc(14px + 34vw)}
+ body[data-mode=walk] #mapCtl{bottom:calc(8px + env(safe-area-inset-bottom))}
+body[data-mode=walk] #zoomPad{right:calc(14px + 34vw);bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (max-width:600px){#mmcap{max-width:34vw;text-align:right;line-height:1.25}}
+}
+@media (max-width:600px){#title{font-size:12px;padding:5px 9px}.chip{font-size:12px;padding:5px 10px}#pilotRight .btn{font-size:12px;padding:7px 9px}}
 </style></head><body data-mode="orbit">
 <canvas id="c"></canvas>
 <div id="top">
- <div id="title">蔚藍檔案 Only 7 會場導覽 <button type="button" id="pilotBadge" title="查看試行版說明">試行版</button><small>2027/01/09（六）台北客家文化中心 5F</small></div>
- <div id="sbox"><input id="q" type="search" placeholder="🔍 搜尋攤位編號或社團名（例：B05、けいけい）" autocomplete="off"><div id="res"></div></div>
- <div id="btns">
-  <button class="btn" id="modeBtn">🚶 步行模式</button>
-  <button class="btn" id="posBtn">📍 設定我的位置</button>
-  <button class="btn" id="favBtn">⭐ 收藏</button>
-  <button class="btn on" id="lblBtn" aria-pressed="true" title="顯示／隱藏攤位名稱與編號">🏷️ 名稱</button>
-  <button class="btn" id="placeBtn">🚻 設施</button>
-  <button class="btn" id="clearBtn">✖ 清除路線</button>
-  <button class="btn" id="helpBtn">❓</button>
-  <div id="places"></div>
+ <div id="tl">
+  <div id="title">蔚藍檔案 Only 7 會場導覽 <button type="button" id="pilotBadge" title="查看試行版說明">試行版</button><small>2027/01/09（六）台北客家文化中心 5F</small></div>
+  <div id="sbox"><input id="q" type="search" placeholder="🔍 搜尋攤位編號或社團名（例：B05、けいけい）" autocomplete="off"><div id="res"></div></div>
+  <div id="chips">
+   <button class="btn chip" id="favBtn">⭐ 收藏</button>
+   <button class="btn chip" id="placeBtn">🚻 設施</button>
+   <button class="btn chip" id="clearBtn">✖ 清除路線</button>
+   <div id="places"></div>
+  </div>
  </div>
-
-<div id="pilotRight">
- <button class="btn" id="chgBtn" type="button">📋 更新日誌</button>
- <button class="btn" id="fbBtn" type="button">💬 使用回饋</button>
- <a class="btn" id="officialBtn" href="https://tw-doujin.info/event/ba7" target="_blank" rel="noopener">正式版（攤位查詢網）</a>
+ <div id="pilotRight">
+  <a class="btn" id="officialBtn" href="https://tw-doujin.info/event/ba7" target="_blank" rel="noopener">正式版（攤位查詢網）</a>
+  <button class="btn" id="helpBtn" type="button">❓ 教學</button>
+  <div id="moreWrap">
+   <button class="btn" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false">☰ 更多</button>
+   <div id="btns" role="menu">
+    <button class="btn" id="lblBtn" aria-pressed="true" title="顯示／隱藏攤位名稱與編號">🏷️ 攤位名稱標籤</button>
+    <button class="btn" id="chgBtn" type="button">📋 更新日誌</button>
+    <button class="btn" id="fbBtn" type="button">💬 使用回饋</button>
+    <button class="btn" id="pilotInfoBtn" type="button">ℹ️ 試行版說明</button>
+   </div>
+  </div>
+ </div>
+</div>
+<div id="mapCtl">
+ <button class="btn" id="modeBtn">🚶 步行模式</button>
+ <button class="btn" id="posBtn">📍 設定位置</button>
 </div>
 <div class="pilotMask" id="pilotGate"><div class="pilotBox" role="dialog" aria-modal="true" aria-labelledby="pilotTitle">
  <h3 id="pilotTitle">此為試行版</h3>
@@ -167,6 +227,7 @@ body[data-mode=walk] #src{display:none}
  <button class="x" type="button" data-close="chgModal" aria-label="關閉">✕</button>
  <h3>📋 更新日誌</h3>
  <div class="chgList">
+  <h4>2026/12/22</h4><ul><li>按鈕區改成 Google 地圖式分區：左上角是標題、搜尋與收藏／設施，右上角是正式版、教學與「更多」選單，右下角是俯瞰／步行切換與設定位置。</li><li>教學裡新增「攤主如何客製化自己的攤位」說明。</li></ul>
   <h4>2026/12/21</h4><ul><li>頁首加上「試行版」標示，點一下可以再看試行版說明。</li><li>頁首右側加上「正式版（攤位查詢網）」按鈕。</li><li>進入網頁時會顯示試行版說明（可勾選「不再提醒」）。</li><li>新增「更新日誌」與「使用回饋」。</li></ul>
   <h4>2026/12/17</h4><ul><li>點商品靠近看時，不再跳出大圖，直接看場景中的商品。</li><li>新增「🔄 更新場景」按鈕，可以立刻重新讀取附近攤位最新公開的擺設。</li><li>步行模式可以縮放畫面，也可以點攤位上的物品靠近看。</li><li>修正攤位擺設的商品圖片沒有顯示的問題。</li><li>攤位擺設的桌子大小改成依社團攤數計算。</li><li>攤主公開的攤位擺設會出現在 3D 導覽中，攤位名稱與編號可以開關顯示，並加入年齡確認。</li></ul>
   <h4>2026/12/16</h4><ul><li>修正導覽箭頭的流動方向。</li><li>舞台後方儲藏區依結構圖重畫。</li><li>隔間門口改為較寬的門口，加入連結按鈕與內嵌顯示。</li><li>加入收藏與逛場動線功能。</li><li>3D 會場導覽第一版上線。</li></ul>
@@ -203,12 +264,20 @@ body[data-mode=walk] #src{display:none}
 <div id="planbar"><button class="sec" onclick="BAOUI.planPrev()">◀ 上一站</button><span id="planTxt"></span><button class="sec" onclick="BAOUI.planNext()">下一站 ▶</button><button onclick="BAOUI.planWalk()">🚶 走過去</button><button class="sec" onclick="BAOUI.planClose()">✕</button></div>
 <div id="info"></div>
 <div id="toast"></div>
-<div id="help" onclick="this.classList.remove('show')"><h3>怎麼用</h3>
+<div id="help"><button class="hx" type="button" aria-label="關閉" onclick="document.getElementById('help').classList.remove('show')">✕</button><h3>怎麼用</h3>
 <b>俯瞰模式</b>：單指拖曳旋轉、雙指縮放／平移（電腦：左鍵旋轉、右鍵平移、滾輪縮放）。<br>
-<b>步行模式</b>：左下搖桿走路，在畫面上拖曳轉頭（電腦：W A S D 或方向鍵走路，滑鼠拖曳轉頭，按住 Shift 走快一點）。<br>
-<b>找攤位</b>：上方搜尋攤位編號或社團名，或直接點桌子。<br>
-<b>導航</b>：先用「📍設定我的位置」或點小地圖告訴我你在哪，再按「🧭帶我去」畫出路線，或按「🚶自動走過去」。<br>
-<b>分享</b>：網址會記住你的位置和選的攤位。<br><b>收藏</b>：在搜尋結果按 ☆，或在攤位資訊按「☆ 收藏」。<br><b>逛場動線</b>：按「⭐ 收藏」打開清單，用 ▲▼ 或按住 ≡ 拖曳調整順序，也可以按「自動排成較短路徑」；再按「顯示逛場路線」，地上會出現紫色路線和站號，用下方的「上一站／下一站」逐站導航。收藏會存在這台裝置的瀏覽器裡。<br><small>（點這個視窗關閉）</small></div>
+<b>步行模式</b>：左下搖桿走路，在畫面上拖曳轉頭（電腦：W A S D 或方向鍵走路，滑鼠拖曳轉頭，按住 Shift 走快一點）。步行時可用右下角的 ＋／－、兩指捏合或滾輪縮放畫面，點攤位上的物品可以靠近看。<br>
+<b>找攤位</b>：左上角搜尋攤位編號或社團名，或直接點桌子。<br>
+<b>導航</b>：先用右下角「📍設定位置」或點小地圖告訴我你在哪，再按「🧭帶我去」畫出路線，或按「🚶自動走過去」。要拿掉路線時，按左上角「✖ 清除路線」。<br>
+<b>按鈕位置</b>：左上角是搜尋、「⭐ 收藏」和「🚻 設施」；右上角是「正式版（攤位查詢網）」、「❓ 教學」和「☰ 更多」。「🏷️ 攤位名稱標籤」、「🔄 更新場景」、「📋 更新日誌」、「💬 使用回饋」和「ℹ️ 試行版說明」都在「☰ 更多」裡面。<br>
+<b>分享</b>：網址會記住你的位置和選的攤位。<br><b>收藏</b>：在搜尋結果按 ☆，或在攤位資訊按「☆ 收藏」。<br><b>逛場動線</b>：按「⭐ 收藏」打開清單，用 ▲▼ 或按住 ≡ 拖曳調整順序，也可以按「自動排成較短路徑」；再按「顯示逛場路線」，地上會出現紫色路線和站號，用下方的「上一站／下一站」逐站導航。收藏會存在這台裝置的瀏覽器裡。
+<div class="hcard"><h4 style="margin-top:0">🎨 攤主如何客製化自己的攤位？</h4>
+<ol>
+<li>前往 <a href="https://reurl.cc/RRajkD" target="_blank" rel="noopener">攤位資料庫</a>，認領自己的攤位。</li>
+<li>進入攤主頁後，點選「<b>攤位擺設</b>」，系統會確認您的攤主身分，接著即可開始編輯桌面商品與海報擺設。</li>
+<li>編輯完成後，請務必點選「<b>🌐 公開</b>」，您的商品擺設才會呈現在 3D 導覽中（僅按「匯出」只會存為草稿）。</li>
+</ol></div>
+<small style="display:block;margin-top:8px;color:#666">（按右上角 ✕ 關閉）</small></div>
 <div id="src"></div>
 <script>/*DATA*/</script>
 <script>/*APP*/</script>
@@ -224,6 +293,15 @@ body[data-mode=walk] #src{display:none}
  function openPilot(){if($('ageGate')){setTimeout(openPilot,400);return}show('pilotGate')}
  function closePilot(){lsSet(KEY,$('pilotNever').checked?'1':null);hide('pilotGate')}
  $('pilotBadge').onclick=function(){hide('chgModal');hide('fbModal');openPilot()};
+ (function(){
+  var mb=$('moreBtn'),menu=$('btns');
+  function setM(v){menu.classList.toggle('show',v);mb.setAttribute('aria-expanded',v?'true':'false')}
+  mb.onclick=function(e){e.stopPropagation();setM(!menu.classList.contains('show'))};
+  document.addEventListener('pointerdown',function(e){if(menu.classList.contains('show')&&!$('moreWrap').contains(e.target))setM(false)},true);
+  menu.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&b.id!=='lblBtn')setM(false)});
+  $('pilotInfoBtn').onclick=function(){hide('chgModal');hide('fbModal');show('pilotGate')};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')setM(false)});
+ })();
  $('pilotOk').onclick=closePilot;
  $('chgBtn').onclick=function(){show('chgModal')};
  $('fbBtn').onclick=function(){show('fbModal')};
