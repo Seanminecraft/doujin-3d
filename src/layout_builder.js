@@ -13,6 +13,7 @@ var CATALOG = [
   {type:"fanyou",cat:"product",name:"壓克力飯友（厚壓克力）",w:7,h:10,color:"#b8e0ff",qty:true,kind:"face",pose:"upright",thick:1.0,acrylic:true},
   {type:"deskmat",cat:"product",name:"桌墊",w:60,h:35,color:"#cfd8dc",qty:true,kind:"face",pose:"flat",thick:0.3,shape:"rounded"},
   {type:"shikishi",cat:"product",name:"色紙",w:24.2,h:27.2,color:"#fff3c4",qty:true,kind:"face",pose:"lean",thick:0.3},
+  {type:"keeper",cat:"tool",name:"攤主紙片人",w:55,h:1,ht:135,thick:0.6,color:"#f3e6d4",kind:"keeper",shape:"image"},
   {type:"tapestry",cat:"product",name:"掛布",w:50,h:70,color:"#e6ccb2",qty:true,kind:"face",pose:"hang",thick:0.1},
   {type:"backposter",cat:"tool",name:"背板海報（海報架）",w:59.4,h:8,ht:84.1,top:185,color:"#8d99ae",kind:"backposter"},
   {type:"tableposter",cat:"tool",name:"桌上海報",w:29.7,h:6,ht:42,top:62,color:"#adb5bd",kind:"tableposter"},
@@ -151,6 +152,15 @@ function labelTex(it,w,h){var key="lbl|"+it.color+"|"+it.label+"|"+(it.qty||"")+
   var txt=it.label+(it.qty>1?" ×"+it.qty:"");var lines=[],cur="";for(var i=0;i<txt.length;i++){if(x.measureText(cur+txt[i]).width>cw-10){lines.push(cur);cur=txt[i];}else cur+=txt[i];}lines.push(cur);
   lines.slice(0,4).forEach(function(l,i,a){x.fillText(l,cw/2,ch/2+(i-(a.length-1)/2)*fs*1.15);});
   t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;texCache.set(key,t);return t;}
+function keeperTex(it,w,h){var key="keeper|"+it.color+"|"+it.label+"|"+Math.round(w*10)+"x"+Math.round(h*10);var t=texCache.get(key);if(t)return t;
+  var k=256/Math.max(w,h),cw=Math.max(32,Math.round(w*k)),ch=Math.max(32,Math.round(h*k));var c=document.createElement("canvas");c.width=cw;c.height=ch;var x=c.getContext("2d");
+  x.fillStyle=it.color||"#f3e6d4";x.fillRect(0,0,cw,ch);x.strokeStyle="rgba(0,0,0,.25)";x.lineWidth=3;x.setLineDash([8,6]);x.strokeRect(4,4,cw-8,ch-8);x.setLineDash([]);
+  // 簡單人形剪影
+  x.fillStyle="rgba(0,0,0,.16)";var hr=cw*.17,cx=cw/2;x.beginPath();x.arc(cx,ch*.27,hr,0,Math.PI*2);x.fill();
+  x.beginPath();x.moveTo(cx-cw*.3,ch*.86);x.quadraticCurveTo(cx-cw*.3,ch*.44,cx,ch*.44);x.quadraticCurveTo(cx+cw*.3,ch*.44,cx+cw*.3,ch*.86);x.closePath();x.fill();
+  var fs=Math.max(9,Math.min(22,cw/7));x.font="bold "+fs+"px sans-serif";x.fillStyle="#333";x.textAlign="center";x.textBaseline="middle";
+  x.fillText(it.label||"攤主紙片人",cx,ch*.9,cw-10);x.font=fs*.85+"px sans-serif";x.fillStyle="#555";x.fillText("上傳去背圖",cx,ch*.9+fs*1.2,cw-10);
+  t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;texCache.set(key,t);return t;}
 function srcOf(it){return it.img?(it.bgRemove&&it.img.cut?it.img.cut:it.img.src):null;}
 
 // ----- 依圖片透明輪廓取外形（Moore 鄰點追蹤） -----
@@ -255,6 +265,17 @@ function buildBackPoster(it,g){var w=it.w,h=it.ht,top=Math.max(h+5,it.top||185),
 function buildTablePoster(it,g){var w=it.w,h=it.ht,a=Math.max(h+3,it.top||62),pm=std("#c9c9c9");
   var pole=shadowy(cyl(.9,a+3,pm,10));pole.position.set(0,(a+3)/2,-1.5);g.add(pole);var disc=shadowy(cyl(7,1.2,pm,16));disc.position.set(0,.6,-1.5);g.add(disc);
   var bar=shadowy(cyl(.5,w+8,pm,8));bar.rotation.z=Math.PI/2;bar.position.y=a+1.5;g.add(bar);var p=slab(it,w,h,.1);p.position.set(0,a-h/2,1.2);g.add(p);}
+// 攤主紙片人：薄紙板人形，站在地面，正面朝走道（+z），正反面都看得到
+function buildKeeper(it,g){var w=Math.max(5,it.w||55),h=Math.max(10,it.ht||135),t=Math.max(.2,it.thick||.6);
+  var m=slab(it,w,h,t,"#e6dcc8");
+  if(!srcOf(it)){m.material[0].map=keeperTex(it,w,h);m.material[0].needsUpdate=true;}
+  m.material[0].side=T.DoubleSide;m.material[1].side=T.DoubleSide;
+  m.position.y=h/2;g.add(m);
+  // 背面小支撐腳（紙板三角撐）
+  var fw=Math.max(3,Math.min(10,w*.16)),fd=Math.max(6,Math.min(16,h*.1)),fh=Math.min(h*.45,Math.max(12,h*.3)),sm=std("#d9cfbd",{side:T.DoubleSide});
+  var sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(fd,0);sh.lineTo(0,fh);sh.closePath();
+  var fg=new T.ExtrudeGeometry(sh,{depth:fw,bevelEnabled:false});fg.rotateY(Math.PI/2);fg.translate(-fw/2,0,-t/2); // 支撐腳往桌後（-z）伸出
+  [-1,1].forEach(function(sd){var f=shadowy(new T.Mesh(fg,sm));f.position.x=sd*w*.28;g.add(f);});}
 function buildClothPoster(it,g){var p=slab(it,it.w,it.ht,.1);g.add(p);}
 function roundedRectShape(w,d,inset){var s=new T.Shape(),W=w-inset*2,D=d-inset*2,r=Math.min(W,D)/2,x0=-W/2,y0=-D/2;s.moveTo(x0+r,y0);s.lineTo(x0+W-r,y0);s.absarc(x0+W-r,0,r,-Math.PI/2,Math.PI/2,false);s.lineTo(x0+r,y0+D);s.absarc(x0+r,0,r,Math.PI/2,Math.PI*1.5,false);return s;}
 function buildTray(it,g){var w=Math.max(12,it.w),d=Math.max(8,it.h),m=new T.MeshStandardMaterial({color:it.color,roughness:.25,metalness:.7});
@@ -275,6 +296,7 @@ function computeBases(){var W=state.table.w,D=state.table.d,bases={};
   var flats=[];
   state.items.slice().sort(function(a,b){return a.z-b.z;}).forEach(function(it){if(SUPPORT[it.type])return;var p=to3(it),b=ground(p.x,p.z);
     if(it.type==="backposter"&&b===TABLE_H&&p.z<-D/2+2)b=0;
+    if(it.type==="keeper")b=0; // 攤主紙片人一律站在地面
     sups.forEach(function(s){if(inside(p.x,p.z,s))b=Math.max(b,bases[s.id]+topOf(s));});
     if(it.pose==="flat")flats.forEach(function(f){if(inside(p.x,p.z,f))b=Math.max(b,bases[f.id]+((f.type==="book")?Math.min(40,Math.max(1,f.qty||1)*(f.thick||.5)):(f.thick||0)));});
     bases[it.id]=b+(it.lift||0);
@@ -286,7 +308,7 @@ function buildItem(it,base){var g=new T.Group();g.userData.id=it.id;g.userData.b
   try{
     if(k==="face")buildFace(it,g);else if(k==="rack")buildRack(it,g);else if(k==="box")buildBox(it,g);else if(k==="tiered")buildTiered(it,g);
     else if(k==="wirenet")buildWire(it,g);else if(k==="backposter")buildBackPoster(it,g);else if(k==="tableposter")buildTablePoster(it,g);
-    else if(k==="clothposter")buildClothPoster(it,g);else if(k==="cointray")buildTray(it,g);
+    else if(k==="clothposter")buildClothPoster(it,g);else if(k==="cointray")buildTray(it,g);else if(k==="keeper")buildKeeper(it,g);
   }catch(e){console.warn("build failed",it.type,e);}
   if(it.r18){var bb=new T.Box3().setFromObject(g);var tt=r18Sprite();tt.position.set(0,(isFinite(bb.max.y)?bb.max.y:10)+3,0);g.add(tt);}
   if(it.tiltDeg){var inner=new T.Group();while(g.children.length)inner.add(g.children[0]);inner.rotation.x=it.tiltDeg*Math.PI/180;g.add(inner);}

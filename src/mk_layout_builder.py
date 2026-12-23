@@ -3,8 +3,22 @@ import sys
 src = sys.argv[1] if len(sys.argv) > 1 else '/workspace/booth-layout-link/src/site/layout.html'
 L = open(src, encoding='utf-8').read().split('\n')
 def R(a, b): return '\n'.join(L[a-1:b])
-assert 'var CATALOG' in L[214] and 'var TABLE_H' in L[242] and 'function std(' in L[322] and 'function disposeGroup' in L[546], 'layout.html 行號變了，請更新擷取範圍'
-body = '\n'.join([R(214, 243), R(248, 248), R(252, 270), R(299, 301), R(323, 547)])
+def F(pred, start=0):
+    for i in range(start, len(L)):
+        if pred(L[i]): return i
+    raise AssertionError('layout.html 結構變了，找不到擷取位置')
+a = F(lambda l: l.startswith('var CATALOG'))
+if a > 0 and L[a-1].startswith('// ===== 物品目錄'): a -= 1
+b = F(lambda l: l.startswith('var TABLE_H'), a)
+c = F(lambda l: l.startswith('function cat(type)'), b)
+n = F(lambda l: l.startswith('function normalize(it)'), c)
+fx = F(lambda l: l.startswith('function fixState(o)'), n)
+fe = F(lambda l: l.startswith('function load()'), fx) - 1
+s1 = F(lambda l: l.startswith('function stageSize()'), fe)
+t3 = F(lambda l: l.startswith('function to3(it)'), s1)
+st = F(lambda l: l.startswith('function std(color'), t3)
+dg = F(lambda l: l.startswith('function disposeGroup'), st)
+body = '\n'.join(['\n'.join(L[a:b+1]), L[c], '\n'.join(L[n:fe+1]), '\n'.join(L[s1:t3+1]), '\n'.join(L[st:dg+1])])
 out = '''// 自動產生：python3 mk_layout_builder.py（來源 booth-db layout.html 的建模程式）
 export function makeLayoutBuilder(T) {
 var SCHEMA = "booth-layout/v1", state = null, tableGroup = null;
