@@ -27,8 +27,8 @@ function demoLayouts() {
   function it(o) { o.id = 'demo_' + Math.random().toString(36).slice(2, 8); if (o.rot == null) o.rot = 0; if (o.z == null) o.z = 1; return o; }
   var full = { schema: 'booth-layout/v1', meta: { editor: 'demo' }, table: { preset: 'full', w: 180, d: 60, color: '#2b4c7e' }, items: [
     it({ type: 'backposter', x: 120, y: 72, w: 59.4, h: 8, ht: 84.1, top: 185, color: '#f4a261', label: '示範 新刊海報' }),
-    it({ type: 'book', x: 70, y: 128, w: 18.2, h: 25.7, color: '#f6d365', label: '新刊A', qty: 6 }),
-    it({ type: 'book', x: 95, y: 128, w: 18.2, h: 25.7, color: '#a0c4ff', label: '新刊B', qty: 4 }),
+    it({ type: 'book', x: 70, y: 128, w: 18.2, h: 25.7, color: '#f6d365', label: '新刊A', qty: 6, price: '150', shopUrl: 'https://example.com/shop' }),
+    it({ type: 'book', x: 95, y: 128, w: 18.2, h: 25.7, color: '#a0c4ff', label: '新刊B', qty: 4, price: '免費', shopUrl: 'javascript:alert(1)' }),
     it({ type: 'book', x: 120, y: 128, w: 18.2, h: 25.7, color: '#ffadad', label: 'R18 新刊', qty: 5, r18: true }),
     it({ type: 'tableposter', x: 175, y: 95, w: 29.7, h: 6, ht: 42, top: 62, color: '#adb5bd', label: '價目表' }),
     it({ type: 'acstand', x: 150, y: 125, w: 8, h: 15, color: '#a0e7e5', label: '立牌' }),
@@ -110,6 +110,12 @@ export function initLayouts(ctx) {
     if (id) return 'https://lh3.googleusercontent.com/d/' + id + '=w1000';
     return /^(https?:|data:image\/)/.test(src) ? src : '';
   }
+  // 通販網址只允許 http:// 或 https:// 開頭的有效網址，其他（例如 javascript:）一律略過
+  function safeShopUrl(u) {
+    u = String(u == null ? '' : u).trim();
+    if (!/^https?:\/\//i.test(u)) return '';
+    try { var x = new URL(u); return (x.protocol === 'http:' || x.protocol === 'https:') ? x.href : ''; } catch (e) { return ''; }
+  }
   function pickItem(ray, maxDist) {
     var groups = []; Object.keys(applied).forEach(function (o) { var g = applied[o].group; g.children.forEach(function (ch) { if (ch.userData.isItem) groups.push(ch); }); });
     if (!groups.length) return null;
@@ -121,7 +127,7 @@ export function initLayouts(ctx) {
       if (!o) continue;
       var it = o.userData.item;
       if (it.r18 && age !== 'y') { askAge(); return null; }
-      return { item: it, object: o, name: it.label || build.catName(it.type), price: it.price != null && it.price !== '' ? it.price : null, image: itemImage(it), distance: h.distance };
+      return { item: it, object: o, name: it.label || build.catName(it.type), price: it.price != null && String(it.price).trim() !== '' ? it.price : null, shopUrl: safeShopUrl(it.shopUrl), image: itemImage(it), distance: h.distance };
     }
     return null;
   }
