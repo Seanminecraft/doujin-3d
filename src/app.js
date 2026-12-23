@@ -848,14 +848,14 @@ function loop() {
   if (focus) { f = 0; s = 0; turn = 0; }
   if ((f || s || turn) && mode === 'orbit' && (keys.KeyW || keys.KeyS || keys.ArrowUp || keys.ArrowDown)) setMode('walk');
   if (f || s || turn) autoWalk = false;
-  var sp = (keys.ShiftLeft || keys.ShiftRight) ? 3.2 : 1.6;
+  var sp = (keys.ShiftLeft || keys.ShiftRight) ? 5.0 : 2.8;
   player.yaw += turn * 1.8 * dt;
   if (f || s) { var sy = Math.sin(player.yaw), cy = Math.cos(player.yaw); tryMove((-sy * f + cy * s) * sp * dt, (-cy * f - sy * s) * sp * dt); }
   if (autoWalk && route && !focus) {
     var tp = route[autoIdx]; if (!tp) autoWalk = false; else {
       var dx = tp.x - player.x, dz = tp.z - player.z, d = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz), diff = Math.atan2(Math.sin(want - player.yaw), Math.cos(want - player.yaw));
       player.yaw += diff * Math.min(1, dt * 5); player.pitch += (-0.12 - player.pitch) * dt * 3;
-      if (Math.abs(diff) < 0.6) { var stp = Math.min(d, 1.5 * dt); player.x += dx / d * stp; player.z += dz / d * stp; }
+      if (Math.abs(diff) < 0.6) { var stp = Math.min(d, 2.5 * dt); player.x += dx / d * stp; player.z += dz / d * stp; }
       if (d < 0.08) { autoIdx++; if (autoIdx >= route.length) { autoWalk = false; if (target && target.face !== undefined) player.yaw = target.face; toast('到了！'); updateHash(); } }
     }
   }
