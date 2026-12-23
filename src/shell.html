@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
+<html lang="zh-Hant"><head><script>try{var _e=false;try{_e=window.self!==window.top}catch(x){_e=true}if(_e)document.documentElement.classList.add('in-embed');var _eb=new URLSearchParams(location.search).get('eb');if(_eb&&/^\d+$/.test(_eb))document.documentElement.style.setProperty('--eb',_eb+'px');}catch(_){}</script>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>蔚藍檔案 Only 7｜3D 會場導覽（台北客家文化中心 5F）｜試行版</title>
 <style>
+:root{--eb:0px;--mmw:min(30vw,230px)}html.in-embed{--eb:72px}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif;background:#e9eef2;touch-action:none;-webkit-user-select:none;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #top{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;pointer-events:none;z-index:5}
@@ -19,12 +21,12 @@
 .btn{font-size:14px;padding:9px 11px;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
 .btn.on{background:#ffd23f}
 #btns{display:flex;gap:6px;flex-wrap:wrap;position:relative}
-#mm{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(30vw,230px);aspect-ratio:36/42;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:4;cursor:crosshair;background:#fff}
-#mmcap{position:fixed;right:8px;z-index:4;font-size:11px;color:#333;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;bottom:calc(14px + env(safe-area-inset-bottom) + min(30vw,230px)*42/36)}
-#joy{display:none;position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;background:rgba(28,63,140,.18);border:2px solid rgba(28,63,140,.5);z-index:4;touch-action:none}
+#mm{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom) + var(--eb));width:var(--mmw);aspect-ratio:36/42;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:4;cursor:crosshair;background:#fff}
+#mmcap{position:fixed;right:8px;z-index:4;font-size:11px;color:#333;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:6px;bottom:calc(14px + env(safe-area-inset-bottom) + var(--eb) + var(--mmw)*42/36)}
+#joy{display:none;position:fixed;left:18px;bottom:calc(24px + env(safe-area-inset-bottom) + var(--eb));width:120px;height:120px;border-radius:50%;background:rgba(28,63,140,.18);border:2px solid rgba(28,63,140,.5);z-index:4;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;border-radius:50%;background:rgba(28,63,140,.75);transform:translate(-50%,-50%)}
 body[data-mode=walk] #joy{display:block}
-#info{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:min(400px,calc(100vw - 16px));max-height:62vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:12px 14px;z-index:7;transform:translateY(120%);transition:transform .25s;-webkit-user-select:text;user-select:text}
+#info{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom) + var(--eb));width:min(400px,calc(100vw - 16px));max-height:62vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:12px 14px;z-index:7;transform:translateY(120%);transition:transform .25s;-webkit-user-select:text;user-select:text}
 #info.show{transform:none}
 #info .x{position:absolute;right:8px;top:8px;border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer}
 #info .thumb{width:100%;border-radius:8px;display:block;margin:0 0 8px}
@@ -41,9 +43,9 @@ body[data-mode=walk] #joy{display:block}
 #toast.show{opacity:1}
 #help{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);background:#fff;border-radius:14px;padding:16px 18px;z-index:11;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px;line-height:1.6}
 #help.show{display:block}#help h3{margin:0 0 6px}
-#src{position:fixed;left:8px;top:auto;bottom:2px;font-size:10px;color:#666;z-index:3;pointer-events:none}
+#src{position:fixed;left:8px;top:auto;bottom:calc(2px + var(--eb));font-size:10px;color:#666;z-index:3;pointer-events:none}
 body[data-mode=walk] #src{display:none}
-@media (max-width:600px){#info{max-height:50vh}#info .thumb{max-height:24vh;object-fit:contain;background:#f3f3f3}#info .nm{font-size:17px}#title small{display:none}#title{font-size:12px}.btn{font-size:13px;padding:8px 9px}#mm{width:34vw}#mmcap{bottom:calc(14px + 34vw*42/36)}}
+@media (max-width:600px){#info{max-height:50vh}#info .thumb{max-height:24vh;object-fit:contain;background:#f3f3f3}#info .nm{font-size:17px}#title small{display:none}#title{font-size:12px}.btn{font-size:13px;padding:8px 9px}html{--mmw:34vw}#mmcap{bottom:calc(14px + env(safe-area-inset-bottom) + var(--eb) + var(--mmw)*42/36)}}
 
 #fav{display:none;position:fixed;right:8px;top:calc(60px + env(safe-area-inset-top));width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 80px - min(30vw,230px)*1.2);background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:8;flex-direction:column;overflow:hidden}
 #fav.show{display:flex}
@@ -73,12 +75,12 @@ body[data-mode=walk] #src{display:none}
 .rstar.on{color:#f5b400}
 #info .btns button.favb{background:#f5b400;color:#222}
 #info .btns button.favb.on{background:#ffe08a}
-#planbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:6px 8px;z-index:6;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
+#planbar{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom) + var(--eb));background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:6px 8px;z-index:6;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
 #planbar.show{display:flex}
 #planTxt{font-size:13px;max-width:46vw;white-space:normal;line-height:1.3;text-align:center}
 #planbar button{border:0;border-radius:8px;padding:7px 9px;font-size:13px;background:#7b2ff7;color:#fff;cursor:pointer;white-space:nowrap}
 #planbar button.sec{background:#eee;color:#333}
-@media (max-width:600px){#fav{top:calc(104px + env(safe-area-inset-top));max-height:58vh}body[data-mode=walk] #planbar{bottom:calc(156px + env(safe-area-inset-bottom))}#planTxt{max-width:40vw}}
+@media (max-width:600px){#fav{top:calc(104px + env(safe-area-inset-top));max-height:58vh}body[data-mode=walk] #planbar{bottom:calc(156px + env(safe-area-inset-bottom) + var(--eb))}#planTxt{max-width:40vw}}
 @media (max-width:600px){#planbar{flex-wrap:wrap;justify-content:center;width:calc(100vw - 16px)}#planTxt{order:-1;flex:1 0 100%;max-width:100%!important}}
 
 #info .lgrid{margin-top:10px;border:1px solid #cfcfcf;border-radius:4px;overflow:hidden}
@@ -154,10 +156,10 @@ body[data-mode=walk] #src{display:none}
 #btns .btn:hover{background:#f0f5ff}
 #lblBtn.on::after{content:'：開';color:#1c7c31;font-weight:700}
 #lblBtn:not(.on)::after{content:'：關';color:#888}
-#mapCtl{position:fixed;right:calc(14px + min(30vw,230px));z-index:5;display:flex;flex-direction:column;gap:6px;align-items:stretch;bottom:calc(8px + env(safe-area-inset-bottom))}
+#mapCtl{position:fixed;right:calc(14px + min(30vw,230px));z-index:5;display:flex;flex-direction:column;gap:6px;align-items:stretch;bottom:calc(8px + env(safe-area-inset-bottom) + var(--eb))}
 #mapCtl .btn{padding:8px 6px;font-size:13px;border-radius:10px;min-width:64px}
-body[data-mode=walk] #mapCtl{bottom:calc(8px + env(safe-area-inset-bottom))}
-body[data-mode=walk] #zoomPad{right:calc(14px + min(30vw,230px));bottom:calc(92px + env(safe-area-inset-bottom))}
+body[data-mode=walk] #mapCtl{bottom:calc(8px + env(safe-area-inset-bottom) + var(--eb))}
+body[data-mode=walk] #zoomPad{right:calc(14px + min(30vw,230px));bottom:calc(92px + env(safe-area-inset-bottom) + var(--eb))}
 #fav{top:calc(60px + env(safe-area-inset-top))}
 #help{width:min(480px,94vw);max-height:86vh;overflow:auto;-webkit-user-select:text;user-select:text;cursor:default}
 #help h4{margin:12px 0 4px;color:#1c3f8c}
@@ -174,11 +176,12 @@ body[data-mode=walk] #zoomPad{right:calc(14px + min(30vw,230px));bottom:calc(92p
  #chips{grid-row:4}
  #fav{top:calc(178px + env(safe-area-inset-top));max-height:calc(100vh - 196px - min(34vw,230px)*1.25)}
  #mapCtl{right:calc(14px + 34vw)}
- body[data-mode=walk] #mapCtl{bottom:calc(8px + env(safe-area-inset-bottom))}
-body[data-mode=walk] #zoomPad{right:calc(14px + 34vw);bottom:calc(92px + env(safe-area-inset-bottom))}
+ body[data-mode=walk] #mapCtl{bottom:calc(8px + env(safe-area-inset-bottom) + var(--eb))}
+body[data-mode=walk] #zoomPad{right:calc(14px + 34vw);bottom:calc(92px + env(safe-area-inset-bottom) + var(--eb))}
 @media (max-width:600px){#mmcap{max-width:34vw;text-align:right;line-height:1.25}}
 }
 @media (max-width:600px){#title{font-size:12px;padding:5px 9px}.chip{font-size:12px;padding:5px 10px}#pilotRight .btn{font-size:12px;padding:7px 9px}}
+html.in-embed{--mmw:min(30vw,230px,calc((100vh - 180px - var(--eb)) * 36 / 42))}@media (max-width:600px){html.in-embed{--mmw:min(34vw,calc((100vh - 180px - var(--eb)) * 36 / 42))}}
 </style></head><body data-mode="orbit">
 <canvas id="c"></canvas>
 <div id="top">
@@ -227,6 +230,7 @@ body[data-mode=walk] #zoomPad{right:calc(14px + 34vw);bottom:calc(92px + env(saf
  <button class="x" type="button" data-close="chgModal" aria-label="關閉">✕</button>
  <h3>📋 更新日誌</h3>
  <div class="chgList">
+  <h4>2026/12/24</h4><ul><li>修正嵌入 Google Sites 時底部控制鈕超出畫面的問題。</li></ul>
   <h4>2026/12/23</h4><ul><li>依使用者回饋調快步行模式移動速度。</li><li>攤主可以在攤位擺設裡替每個商品填寫商品名稱、價格和通販網址。</li><li>在 3D 導覽點商品靠近看時，下方會顯示攤主填的商品名稱和價格；有填通販網址的話，會多出「🛒 前往通販」按鈕，可以直接前往購買。</li></ul>
   <h4>2026/12/22</h4><ul><li>按鈕區改成 Google 地圖式分區：左上角是標題、搜尋與收藏／設施，右上角是正式版、教學與「更多」選單，右下角是俯瞰／步行切換與設定位置。</li><li>教學裡新增「攤主如何客製化自己的攤位」說明。</li></ul>
   <h4>2026/12/21</h4><ul><li>頁首加上「試行版」標示，點一下可以再看試行版說明。</li><li>頁首右側加上「正式版（攤位查詢網）」按鈕。</li><li>進入網頁時會顯示試行版說明（可勾選「不再提醒」）。</li><li>新增「更新日誌」與「使用回饋」。</li></ul>

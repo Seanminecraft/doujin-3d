@@ -786,10 +786,10 @@ canvas.addEventListener('wheel', function (e) { if (mode !== 'walk') return; e.p
 ['gesturestart', 'gesturechange'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
 (function () {
   var css = document.createElement('style');
-  css.textContent = '#zoomPad{display:none;position:fixed;right:8px;bottom:calc(40px + env(safe-area-inset-bottom) + min(30vw,230px)*42/36);z-index:5;flex-direction:column;gap:6px}' +
+  css.textContent = '#zoomPad{display:none;position:fixed;right:8px;bottom:calc(40px + env(safe-area-inset-bottom) + var(--eb,0px) + min(30vw,230px)*42/36);z-index:5;flex-direction:column;gap:6px}' +
     'body[data-mode=walk] #zoomPad{display:flex}#zoomPad button{width:44px;height:40px;font-size:20px;padding:0;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}' +
     '#zoomPad #zReset{font-size:12px;font-weight:700}' +
-    '#ifocus{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,94vw);background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:12;padding:6px 8px 6px 14px}' +
+    '#ifocus{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom) + var(--eb,0px));width:min(440px,94vw);background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.3);z-index:12;padding:6px 8px 6px 14px}' +
     '#ifocus.on{display:block}#ifocus .row{display:flex;align-items:center;gap:8px}' +
     '#ifocus .nm{flex:1;font-weight:700;font-size:16px;word-break:break-all}#ifocus .pr{color:#c92a2a;font-weight:700;white-space:nowrap}#ifocus .row{flex-wrap:wrap}#ifocus .nm{min-width:0}#ifocus .shop{font-size:14px;font-weight:700;padding:7px 10px;border-radius:9px;background:#e8590c;color:#fff;text-decoration:none;white-space:nowrap}#ifocus .shop[hidden]{display:none}#ifocus .back{font-size:14px;padding:7px 12px;border:0;border-radius:9px;background:#1c3f8c;color:#fff;cursor:pointer}' +
     'body.focusing #joy{opacity:.35;pointer-events:none}';
